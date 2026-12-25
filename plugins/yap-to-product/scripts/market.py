@@ -23,6 +23,14 @@ QUESTIONS = {
     "feasibility": "Measure delivery time, cost and failure rate on a representative workload.",
 }
 PROVIDERS = (*sources.KEYS, "treg")
+IMPORTS = {
+    "treg": "Treg organic search MCP result",
+    "tinyfish": "TinyFish Search results",
+    "exa": "Exa search results with highlights",
+    "parallel": "Parallel search results with excerpts",
+    "apify-news": "Apify Google News items, unverified leads only",
+    "records": "local redacted primary evidence",
+}
 
 
 def read(path):
@@ -72,7 +80,7 @@ def treg(query, limit):
 
 
 def search_rows(data, provider):
-    """Allowlist only organic SERP fields, dropping raw provider payloads."""
+    """Keep review fields only. Never include the raw provider response."""
     if provider == "records":
         require(
             isinstance(data, list) and all(isinstance(r, dict) for r in data),
@@ -89,17 +97,51 @@ def search_rows(data, provider):
             )
             data = data["body"]
         data = data["output"]
-    items = data["results"]
+    items = data.get("results") if isinstance(data, dict) else None
     require(isinstance(items, list), "invalid results")
     for item in items:
         if not isinstance(item, dict):
             continue
-        yield {
-            "url": item.get("url") or item.get("link"),
-            "title": item.get("title"),
-            "text": item.get("snippet") or item.get("description"),
-            "published": item.get("date"),
+        if provider in ("exa", "parallel"):
+            # Match the API adapters' URL, date and excerpt normalization.
+            try:
+                row = sources._row(provider, item)
+            except ValueError:
+                continue
+        else:
+            row = {
+                "url": item.get("url") or item.get("link"),
+                "title": item.get("title"),
+                "text": item.get("snippet") or item.get("description"),
+                "published": item.get("date"),
+            }
+        yield row
+
+
+def news_leads(data, limit):
+    """A headline has no article text. Keep it outside the citable source index."""
+    items = data.get("items") if isinstance(data, dict) else data
+    require(isinstance(items, list), "expected Apify Google News items")
+    leads = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        try:
+            url = sources.public_url(item.get("url"))
+            title = line(item.get("title"), 4000)[:300]
+        except ValueError:
+            continue
+        published = item.get("publishedAt")
+        leads[url] = {
+            "url": url,
+            "title": title,
+            "published": published[:40] if isinstance(published, str) else None,
+            "via": ["apify-news-import"],
+            "verified": False,
         }
+        if len(leads) == limit:
+            break
+    return leads
 
 
 def merge(index, rows, provider, limit):
@@ -172,9 +214,15 @@ def discover(brief, live, imports, limit, dest):
         key = "TREG_TOKEN" if name == "treg" else sources.KEYS[name]
         require(re.fullmatch(r"[!-~]+", os.getenv(key, "")), f"set {key}")
     index = {}
+    leads = {}
     counts = {}
     for name, path in imports.items():
+        require(name in IMPORTS, "unknown import")
         if path:
+            if name == "apify-news":
+                leads = news_leads(read(path), limit)
+                counts["apify-news-import"] = len(leads)
+                continue
             counts[name + "-import"] = merge(
                 index, search_rows(read(path), name), name + "-import", limit
             )
@@ -191,20 +239,29 @@ def discover(brief, live, imports, limit, dest):
         counts[name] = merge(batch, rows, name, limit)
         write(dest / (name + ".json"), list(batch.values()))
         merge(index, batch.values(), name, limit)
+    for url in leads.keys() & index.keys():
+        index[url]["via"].append("apify-news-import")
     for row in index.values():
         row["id"] = digest([row["url"], row["text"]])[:16]
     evidence = {
         "brief": brief,
-        "collected_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "collected_utc": dt.datetime.now(dt.UTC).isoformat(),
         "results": counts,
         "sources": list(index.values()),
+        "leads": list(leads.values()),
     }
     write(dest / "evidence.json", evidence)
     write(dest / "review.json", {"evidence": digest(evidence), "findings": []})
     return {
-        "unique_urls": len(index),
+        "unique_urls": len(index.keys() | leads.keys()),
+        "source_urls": len(index),
+        "lead_only_urls": len(leads.keys() - index.keys()),
         "results": counts,
-        "status": "review_required" if index else "no_evidence",
+        "status": "review_required"
+        if index
+        else "leads_only"
+        if leads
+        else "no_evidence",
     }
 
 
@@ -320,28 +377,28 @@ def assess(evidence, review, today):
     prefix = "research-" + digest(evidence["brief"])[:12]
     for topic in dict.fromkeys(disputes + gaps):
         tasks.append(
-            dict(
-                id=prefix + "-" + topic,
-                title=QUESTIONS[topic],
-                needs=[],
-                criteria=[
+            {
+                "id": prefix + "-" + topic,
+                "title": QUESTIONS[topic],
+                "needs": [],
+                "criteria": [
                     "Record dated sources, counterexamples and limits in the private review.",
                     "Resolve disputed evidence or document the remaining uncertainty.",
                 ],
-            )
+            }
         )
     tasks.append(
-        dict(
-            id=prefix + "-decision",
-            title="Review the pilot decision",
-            needs=[t["id"] for t in tasks],
-            criteria=[
+        {
+            "id": prefix + "-decision",
+            "title": "Review the pilot decision",
+            "needs": [t["id"] for t in tasks],
+            "criteria": [
                 "Compare cost per outcome with actual commitments and agree a stop condition.",
                 "Record an explicit decision against private report "
                 + decision_id
                 + ".",
             ],
-        )
+        }
     )
     plan = {
         "repo": evidence["brief"]["repo"],
@@ -366,34 +423,32 @@ def main():
         default=[],
         help="one external request per selected provider, may incur fees",
     )
-    collect.add_argument(
-        "--treg", type=Path, help="saved Treg organic search MCP result"
-    )
-    collect.add_argument("--tinyfish", type=Path, help="saved TinyFish Search result")
-    collect.add_argument(
-        "--records", type=Path, help="local, redacted primary evidence in JSON"
-    )
+    for name, description in IMPORTS.items():
+        collect.add_argument(
+            "--" + name, type=Path, help="import saved " + description + " JSON"
+        )
     collect.add_argument("--limit", type=int, default=5)
     check = cmds.add_parser("assess")
     check.add_argument("directory", type=Path)
     check.add_argument("dest", type=Path)
     args = parser.parse_args()
     if args.action == "discover":
+        imports = {name: getattr(args, name.replace("-", "_")) for name in IMPORTS}
         require(
-            args.live or args.treg or args.tinyfish or args.records,
+            args.live or any(imports.values()),
             "explicit source required",
         )
         return discover(
             read(args.brief),
             args.live,
-            {"treg": args.treg, "tinyfish": args.tinyfish, "records": args.records},
+            imports,
             args.limit,
             args.dest,
         )
     report, plan = assess(
         read(args.directory / "evidence.json"),
         read(args.directory / "review.json"),
-        dt.datetime.now(dt.timezone.utc).date(),
+        dt.datetime.now(dt.UTC).date(),
     )
     args.dest.mkdir(mode=0o700)
     write(args.dest / "report.json", report)

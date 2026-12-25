@@ -14,3 +14,9 @@ request.json
 proof.json
 snapshot.json
 model.gguf
+
+keys.env
+*.env
+*.env.local
+*.gguf
+railway-proof.json

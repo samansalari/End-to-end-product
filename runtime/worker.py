@@ -10,7 +10,7 @@ role = request["role"]
 instructions = {
     "architecture": "Assess prerequisites, design boundaries and failure modes. Reject unsafe or incomplete requests.",
     "quick-fix": "Propose a minimal unified diff against the supplied context. Reject if source context is insufficient.",
-    "qa": "Check every acceptance criterion against the proposed change and supplied test evidence. Fail missing evidence.",
+    "qa": "Check every acceptance criterion against the proposed change and supplied test evidence. Fail missing or contradictory evidence. Give the reason in one short sentence of at most twelve words.",
     "review": "Check the suggested diff for correctness, safety and regressions. Reject any unverified critical assumption.",
 }
 model = Llama(
@@ -30,7 +30,7 @@ answer = model.create_chat_completion(
         {"role": "user", "content": json.dumps(request)},
     ],
     temperature=0,
-    max_tokens=2048,
+    max_tokens=96 if role == "qa" else 2048,
     response_format={
         "type": "json_object",
         "schema": {

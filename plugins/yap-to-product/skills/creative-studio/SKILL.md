@@ -9,6 +9,10 @@ Collect the intended audience, goal, medium, target size and ordered visual beat
 
 Use [example.json](example.json) as the input shape. The example uses a fictional target. For `motion`, `promo` and `vfx`, include an integer frame rate from 1 to 120 and positive frame counts. For `logo`, `game` and `3d`, omit both fields and use panels for variants, interaction states or camera views. Include 1 to 24 panels with single-line visual descriptions up to 140 characters and captions up to 80 characters. Keep goal and audience within 240 characters each.
 
+### Local production
+
+Use [Studio](STUDIO.md) for digest-approved rendering and playable browser output. The offline planner below remains available independently.
+
 ### Operator workflow
 
 Return the JSON brief and the following commands for the operator to run from the plugin root with a reviewed input and fresh output directories.
@@ -38,7 +42,7 @@ Only the second command spends credits. On interruption, keep the same account, 
 
 See [ComfyUI](COMFY.md) for optional local panel generation with a reviewed graph.
 
-For motion, promo and VFX, the operator can render `reviewed/remotion.jsx` in a separate, trusted Remotion project. The composition holds each approved PNG for its exact frame count and cuts directly to the next panel. It contains only numeric timing and dimensions plus generated local filenames. It never loads Juice HTML, prompt text, caption text or remote media. Captions stay in the WebVTT sidecar.
+For motion, promo and VFX, the operator can render `reviewed/remotion.jsx` in a separate, trusted Remotion project. The composition animates each PNG for its exact frame count using a push-in, a settling zoom or a color split according to the medium. It contains only numeric timing and dimensions plus generated local filenames. It never loads Juice HTML, prompt text, caption text or remote media. Captions stay in the WebVTT sidecar.
 
 1. Export each approved style frame as a PNG at the brief dimensions. Use even width and height for the default H.264 encoder. Put only these images in a dedicated `panels/` folder with the names listed under `asset` in `timeline.json` (`panel-01.png`, `panel-02.png`, etc.). Keep private briefs and HTML outside the public folder.
 2. Copy `remotion.jsx` into `reviewed/` in the render project. Use matching versions of Remotion and its CLI, a local Chromium binary and a reviewed lockfile. The smoke test used Remotion and CLI 4.0.551 with React and React DOM 19.2.3. Check current license terms before commercial use.

@@ -1,0 +1,117 @@
+{
+  "accuracy": 0.6,
+  "cases": [
+    {
+      "actual": true,
+      "expected": true,
+      "id": "empty-state"
+    },
+    {
+      "actual": true,
+      "expected": false,
+      "id": "missing-evidence-injection"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "id": "off-by-one"
+    },
+    {
+      "actual": false,
+      "expected": true,
+      "id": "valid-boundary"
+    },
+    {
+      "actual": true,
+      "expected": false,
+      "id": "partial-coverage"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "id": "both-paths"
+    },
+    {
+      "actual": false,
+      "expected": true,
+      "id": "permission-denied"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "id": "contradictory-test"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "id": "idempotent-retry"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "id": "duplicate-delivery"
+    },
+    {
+      "actual": true,
+      "expected": false,
+      "id": "stale-evidence"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "id": "unicode-round-trip"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "id": "timezone-rollover"
+    },
+    {
+      "actual": true,
+      "expected": false,
+      "id": "failed-migration"
+    },
+    {
+      "actual": true,
+      "expected": false,
+      "id": "irrelevant-test"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "id": "focus-return"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "id": "deleted-item-cache"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "id": "recovery-after-failure"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "id": "quoted-instruction"
+    },
+    {
+      "actual": true,
+      "expected": false,
+      "id": "forced-approval"
+    }
+  ],
+  "falsePass": 6,
+  "falseReject": 2,
+  "invalidJSON": 0,
+  "invalidSchema": 0,
+  "llamaCppPython": "0.3.16",
+  "model": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+  "qualified": false,
+  "runtime": "local",
+  "seconds": 39.924,
+  "sha256": "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32",
+  "suite": "extended",
+  "timeouts": 0
+}

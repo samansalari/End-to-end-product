@@ -1,0 +1,13 @@
+{
+  "repo": "org/repo",
+  "project": "Orbit",
+  "medium": "game",
+  "audience": "Casual puzzle players",
+  "goal": "Collect the illuminated stones before time runs out",
+  "width": 1280,
+  "height": 720,
+  "palette": ["#142333", "#F1EBD9", "#FC7048"],
+  "scenes": [
+    {"visual": "A ring of stones orbiting a central knot", "caption": "Orbit"}
+  ]
+}

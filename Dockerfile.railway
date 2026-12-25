@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY plugins/yap-to-product/scripts/poc.py plugins/yap-to-product/scripts/yap.py plugins/yap-to-product/scripts/hooks.py plugins/yap-to-product/scripts/adapters.py plugins/yap-to-product/scripts/creative.py plugins/yap-to-product/scripts/market.py plugins/yap-to-product/scripts/economics.py plugins/yap-to-product/scripts/sources.py /app/scripts/
+COPY plugins/yap-to-product/skills/creative-studio/example.json /app/skills/creative-studio/
+COPY plugins/yap-to-product/skills/market-research/model.example.json /app/skills/market-research/
+USER 65534:65534
+ENTRYPOINT ["python3","-IB","/app/scripts/poc.py"]

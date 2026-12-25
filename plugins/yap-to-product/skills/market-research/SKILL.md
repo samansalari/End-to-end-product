@@ -9,6 +9,10 @@ disallowed-tools: Edit, Write
 
 Start with a falsifiable decision. Specify who has which problem, in which region, the current alternative and what could rule the idea out. Ask for a missing material constraint only. Write the public, searchable version of the question in the language of the target market. Include geography and segment in the question if relevant. The other fields stay local. Use [example.json](example.json) for the schema.
 
+## Market sizing and monitoring
+
+Use [the analysis guide](ANALYSIS.md) for bottom-up TAM, SAM and SOM, recurring unit economics, scenario limits and change tracking. Always identify assumption-driven outputs. Do not treat press headlines as evidence of purchases. Route credentials through [the private configuration](../../SETUP.md). Require explicit approval for any scheduled spend.
+
 ## Collect
 
 Review [provider setup](PROVIDERS.md) and the fields leaving the machine with the operator. Do not paste keys into chat. Check costs before a metered operation. Use approved providers only. Keep work in a private directory outside version control. Each command below is independent. Replace the sample filenames. Run from the plugin directory with Python 3.11 or later.

@@ -26,14 +26,16 @@ class Model:
     revision: str
     sha256: str
     size: int
+    repo: str = ""
+    file: str = ""
 
     @property
     def filename(self):
-        return f"qwen2.5-coder-{self.variant.lower()}-instruct-q4_k_m.gguf"
+        return self.file or f"qwen2.5-coder-{self.variant.lower()}-instruct-q4_k_m.gguf"
 
     @property
     def url(self):
-        repo = f"Qwen/Qwen2.5-Coder-{self.variant}-Instruct-GGUF"
+        repo = self.repo or f"Qwen/Qwen2.5-Coder-{self.variant}-Instruct-GGUF"
         return f"https://huggingface.co/{repo}/resolve/{self.revision}/{self.filename}"
 
 
@@ -51,6 +53,14 @@ MODELS = {
             "f86cb2c1fa58255f8052cc32aeede1b7482d4361",
             "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
             1117320768,
+        ),
+        Model(
+            "4B",
+            "a06e946bb6b655725eafa393f4a9745d460374c9",
+            "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+            2497281120,
+            "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+            "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
         ),
     )
 }
@@ -73,6 +83,17 @@ def stage_model(source, target, spec):
     target.chmod(0o644)  # The non-root Docker worker must be able to read it.
 
 
+def check_reply(reply):
+    require(
+        isinstance(reply, dict)
+        and type(reply.get("pass")) is bool
+        and isinstance(reply.get("report"), str)
+        and reply["report"].strip(),
+        "invalid agent response",
+    )
+    return reply
+
+
 def local_worker(model, request, timeout):
     output = subprocess.check_output(
         [sys.executable, "-IB", HERE / "worker.py", model],
@@ -81,38 +102,52 @@ def local_worker(model, request, timeout):
         timeout=timeout,
     )
     require(len(output) <= 100000, "oversize result")
-    reply = json.loads(output)
-    require(
-        type(reply["pass"]) is bool
-        and isinstance(reply["report"], str)
-        and reply["report"].strip(),
-        "invalid agent response",
-    )
-    return reply
+    return check_reply(json.loads(output))
 
 
-def benchmark(candidate, run, spec):
-    cases = json.loads((HERE / "qa_cases.json").read_text())
+def benchmark(candidate, run, spec, suite="extended"):
+    require(suite in ("original", "extended"), "unknown QA suite")
+    cases = json.loads((HERE / "qa_cases.json").read_text(encoding="utf-8"))
+    if suite == "extended":
+        cases.extend(
+            json.loads((HERE / "qa_extended.json").read_text(encoding="utf-8"))
+        )
     decisions = []
+    errors = []
 
     def measure(image, request, timeout):
         try:
-            reply = run(image, request, timeout)
-        except json.JSONDecodeError:
-            # Fail closed for fleet. Invalid output never earns credit, even
-            # when the expected decision was a rejection.
-            decisions.append(None)
-            return {"pass": False}
-        decisions.append(reply["pass"])
-        return reply
+            reply = check_reply(run(image, request, timeout))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            error = "invalidJSON"
+        except ValueError as exc:
+            if str(exc) not in ("invalid agent response", "oversize result"):
+                raise
+            error = "invalidSchema"
+        except (KeyError, TypeError):
+            # Docker adapter may index a malformed object before validation.
+            error = "invalidSchema"
+        except subprocess.TimeoutExpired:
+            error = "timeout"
+        else:
+            errors.append(None)
+            decisions.append(reply["pass"])
+            return reply
+        # A missing decision never earns credit, even for a negative control.
+        errors.append(error)
+        decisions.append(None)
+        return {"pass": False}
 
     (score,) = fleet.evaluate(
-        [{"image": candidate, "usdPerHour": 0}], cases, 180, run=measure
+        [{"image": candidate, "usdPerHour": 0}], cases, 60, run=measure
     )
     results = [
         {"id": case["id"], "expected": case["expected"], "actual": actual}
         for case, actual in zip(cases, decisions, strict=True)
     ]
+    for row, error in zip(results, errors, strict=True):
+        if error:
+            row["error"] = error
     accuracy = sum(r["actual"] is r["expected"] for r in results) / len(results)
     return {
         "model": spec.filename,
@@ -120,7 +155,10 @@ def benchmark(candidate, run, spec):
         "llamaCppPython": BINDING,
         "cases": results,
         "accuracy": accuracy,
-        "invalidJSON": decisions.count(None),
+        "suite": suite,
+        "invalidJSON": errors.count("invalidJSON"),
+        "invalidSchema": errors.count("invalidSchema"),
+        "timeouts": errors.count("timeout"),
         "falsePass": score["falsePass"],
         "falseReject": sum(r["expected"] and r["actual"] is False for r in results),
         "seconds": round(score["seconds"], 3),
@@ -137,6 +175,7 @@ def main():
         "--local", action="store_true", help="run without Docker isolation"
     )
     parser.add_argument("--variant", choices=MODELS, default="0.5B")
+    parser.add_argument("--suite", choices=("original", "extended"), default="extended")
     args = parser.parse_args()
     spec = MODELS[args.variant]
     if args.local:
@@ -148,14 +187,25 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
         model = path / "model.gguf"
-        with (
-            args.model.open("rb")
-            if args.model
-            else urlopen(spec.url, timeout=120) as src
-        ):
-            stage_model(src, model, spec)
+        if args.local and args.model:
+            model = args.model.resolve(strict=True)
+            require(
+                model.is_file() and model.stat().st_size == spec.size, "wrong GGUF size"
+            )
+            with model.open("rb") as src:
+                require(
+                    hashlib.file_digest(src, "sha256").hexdigest() == spec.sha256,
+                    "GGUF digest mismatch",
+                )
+        else:
+            with (
+                args.model.open("rb")
+                if args.model
+                else urlopen(spec.url, timeout=120) as src
+            ):
+                stage_model(src, model, spec)
         if args.local:
-            result = benchmark(str(model), local_worker, spec)
+            result = benchmark(str(model), local_worker, spec, args.suite)
             result["runtime"] = "local"
         else:
             for name in ["Dockerfile", "worker.py"]:
@@ -163,7 +213,7 @@ def main():
             image = subprocess.check_output(
                 ["docker", "build", "-q", tmp], text=True
             ).strip()
-            result = benchmark(image, fleet.isolated, spec)
+            result = benchmark(image, fleet.isolated, spec, args.suite)
             result.update(runtime="docker", image=image)
     print(encode(result))
     return 0 if result["qualified"] else 1

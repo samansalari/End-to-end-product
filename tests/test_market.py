@@ -134,6 +134,98 @@ class Market(unittest.TestCase):
         self.assertFalse(self.out.exists())
         self.https.assert_not_called()
 
+    def test_connector_imports_share_sources_and_isolate_headlines(self):
+        exa = {
+            "requestId": "private-request",
+            "results": [
+                {"url": URL + "#plans", "highlights": ["Short summary"]},
+                {"url": "https://127.0.0.1/", "highlights": ["Unsafe URL"]},
+            ],
+        }
+        parallel = {
+            "session_id": "private-session",
+            "results": [
+                {
+                    "url": URL,
+                    "title": "Plans",
+                    "publish_date": "2026-03-02",
+                    "excerpts": [
+                        "Team pricing",
+                        "The subscription costs USD 15 per month.",
+                    ],
+                }
+            ],
+        }
+        news = {
+            "items": [
+                {
+                    "url": "https://news.example.org/article",
+                    "title": "Subscription news",
+                    "metadata": {"keyword": "private-query"},
+                    "publishedAt": "2026-02-01",
+                    "text": "should never be imported",
+                }
+            ]
+        }
+        result = self.cli(
+            "discover",
+            BRIEF,
+            self.out,
+            "--exa",
+            self.save("exa.json", exa),
+            "--parallel",
+            self.save("parallel.json", parallel),
+            "--apify-news",
+            self.save("news.json", news),
+        )
+        self.assertEqual(
+            result["results"],
+            {"exa-import": 1, "parallel-import": 1, "apify-news-import": 1},
+        )
+        self.assertEqual(
+            (result["unique_urls"], result["source_urls"], result["lead_only_urls"]),
+            (2, 1, 1),
+        )
+        evidence = market.read(self.out / "evidence.json")
+        (source,) = evidence["sources"]
+        self.assertEqual(source["via"], ["exa-import", "parallel-import"])
+        self.assertEqual(source["published"], "2026-03-02")
+        self.assertEqual(
+            source["text"], "Team pricing … The subscription costs USD 15 per month."
+        )
+        self.assertNotIn("private-", json.dumps(evidence))
+        (lead,) = evidence["leads"]
+        self.assertFalse(lead["verified"])
+        self.assertNotIn("id", lead)
+        self.assertNotIn("text", lead)
+        self.assertEqual(lead["title"], "Subscription news")
+        fake = self.evidence()[1]["findings"][0]
+        fake.update(id=digest([lead["url"], lead["title"]])[:16], excerpt=lead["title"])
+        review = {"evidence": digest(evidence), "findings": [fake]}
+        with self.assertRaisesRegex(ValueError, "unknown citation"):
+            market.assess(evidence, review, TODAY)
+
+    def test_headlines_only_and_invalid_imports(self):
+        items = [
+            {"url": URL, "title": "Price changes"},
+            {"url": URL + "/2", "title": "More news"},
+        ]
+        result = market.discover(
+            self.brief, [], {"apify-news": self.save("news.json", items)}, 1, self.out
+        )
+        self.assertEqual(result["status"], "leads_only")
+        self.assertEqual(result["source_urls"], 0)
+        self.assertEqual(result["lead_only_urls"], 1)
+        self.assertEqual(market.read(self.out / "evidence.json")["sources"], [])
+        os.environ["EXA_API_KEY"] = "placeholder"
+        for name in ("exa", "parallel", "apify-news"):
+            data = self.save(name + ".json", {"results": {}, "items": {}})
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                market.discover(
+                    self.brief, ["exa"], {name: data}, 1, self.root / "invalid"
+                )
+        self.https.assert_not_called()
+
     def test_live_once_and_free_treg(self):
         os.environ.update(EXA_API_KEY="exa-key", TREG_TOKEN="treg-key")
         conn = self.https.return_value

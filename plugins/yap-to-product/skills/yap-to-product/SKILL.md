@@ -7,6 +7,8 @@ description: Turn a brainstormed product idea into a buildable plan, a phased ta
 
 For unattended execution use the operator guide AUTOMATION.md. Route work requiring container isolation to the protected fleet. Interactive agents do not run inside that sandbox. Never treat a remote label or an agent verdict as release approval.
 
+Use [the private configuration](../../SETUP.md) for API access. Never read or output the contents of keys.env. Check the status output for missing names. Keep the Railway demonstration separate from staging. A valid proof cannot authorise changes on its own.
+
 ## Before committing to a build
 
 When asked about feasibility, customer demand, alternatives or pricing, read [the research workflow](../market-research/SKILL.md) and route to `/yap-to-product:market-research`. Investigate disconfirming evidence. Keep raw sources, customer data and keys out of tasks. Use gaps to plan measurable experiments.

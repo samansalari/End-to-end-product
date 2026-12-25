@@ -1,5 +1,11 @@
 # Changes
 
+## 0.8.0-rc.1
+
+- A private operator key file with per-command filtering and an optional Railway proof of concept. A separate Coolify rehearsal checks deployment and rollback against a reviewed proof.
+- Scenario-based market sizing and unit economics, competitor snapshots, price comparisons and connector imports from Exa, Parallel and Apify News.
+- Digest-approved local creative rendering across six media and a 20-case model benchmark. See runtime/MODEL.md for measured failures.
+
 ## 0.7.0-rc.1
 
 - Added an opt-in research workflow with five providers, direct evidence imports, source-linked review and experiments generated from gaps.

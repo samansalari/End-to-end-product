@@ -1,6 +1,19 @@
-# Yap to Product 0.7.0-rc.1
+# Yap to Product 0.8.0-rc.1
 
 Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Six skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
+
+## Start with 0.8
+
+Use [one private API key file](plugins/yap-to-product/SETUP.md) on the operator host. Inside the plugin directory run:
+
+    python3 -I scripts/connect.py init
+    python3 -I scripts/connect.py status
+
+Edit `~/.config/yap-to-product/keys.env` locally. Configure only the services you need. Keep the file out of source control. The [Railway proof of concept](plugins/yap-to-product/SETUP.md#railway-first) uses the root Dockerfile.railway, health checks, a synthetic demo and a signed GitHub webhook. [Staging](plugins/yap-to-product/STAGING.md) stays disabled until the proof is reviewed and a separate rehearsal is approved.
+
+- [Market analysis](plugins/yap-to-product/skills/market-research/ANALYSIS.md) estimates TAM, SAM, SOM and break-even from cited inputs or explicit assumptions. A recurring monitor tracks pricing and feature mentions from selected pages.
+- [Creative production](plugins/yap-to-product/skills/creative-studio/STUDIO.md) renders SVG, Three.js and Remotion projects from fixed local templates. The operator supplies the approved design, assets and trusted toolchain.
+- The QA benchmark compares two real CPU models on 20 labelled decisions. Neither qualified for automatic QA.
 
 ## Automation
 

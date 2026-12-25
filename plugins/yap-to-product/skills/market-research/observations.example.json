@@ -1,0 +1,6 @@
+{
+  "observed": "2025-01-01",
+  "offers": [
+    {"id": "example-team", "url": "https://vendor.example.org/pricing", "price": "12.50", "currency": "USD", "period": "month", "unit": "seat", "excerpt": "Team plan USD 12.50 per seat / month"}
+  ]
+}

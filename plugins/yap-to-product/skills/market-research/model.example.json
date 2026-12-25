@@ -1,0 +1,20 @@
+{
+  "segment": "Synthetic example of a monthly team subscription",
+  "as_of": "2025-01-01",
+  "currency": "USD",
+  "inputs": {
+    "total_accounts": {"value": 10000, "assumption": "Illustrative addressable teams."},
+    "serviceable_accounts": {"value": 2000, "assumption": "Illustrative teams within supported regions."},
+    "capture_rate": {"value": "0.10", "assumption": "Assume 10 percent of reachable accounts."},
+    "capacity_accounts": {"value": 150, "assumption": "Illustrative support capacity."},
+    "monthly_price": {"value": "100", "assumption": "Hypothetical net team subscription."},
+    "monthly_variable_cost": {"value": "30", "assumption": "Illustrative compute and support per team."},
+    "monthly_fixed_cost": {"value": "5000", "assumption": "Illustrative overhead."},
+    "cac": {"value": "300", "assumption": "Illustrative customer acquisition cost."},
+    "monthly_churn": {"value": "0.05", "assumption": "Assume 5 percent monthly cancellations."}
+  },
+  "scenarios": {
+    "low": {"capture_rate": {"value": "0.03", "assumption": "Slower sales."}},
+    "high": {"capacity_accounts": {"value": 250, "assumption": "More onboarding capacity at the same cost."}}
+  }
+}

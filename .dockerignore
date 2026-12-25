@@ -1,1 +1,17 @@
 **
+!plugins/
+!plugins/yap-to-product/
+!plugins/yap-to-product/scripts/
+!plugins/yap-to-product/scripts/poc.py
+!plugins/yap-to-product/scripts/yap.py
+!plugins/yap-to-product/scripts/creative.py
+!plugins/yap-to-product/scripts/market.py
+!plugins/yap-to-product/scripts/economics.py
+!plugins/yap-to-product/scripts/sources.py
+!plugins/yap-to-product/scripts/hooks.py
+!plugins/yap-to-product/scripts/adapters.py
+!plugins/yap-to-product/skills/
+!plugins/yap-to-product/skills/creative-studio/
+!plugins/yap-to-product/skills/creative-studio/example.json
+!plugins/yap-to-product/skills/market-research/
+!plugins/yap-to-product/skills/market-research/model.example.json

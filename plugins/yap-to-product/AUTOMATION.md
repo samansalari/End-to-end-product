@@ -1,4 +1,6 @@
-# Operator runbook for 0.7
+# Operator runbook for 0.8
+
+For the isolated Railway PoC start with [SETUP.md](SETUP.md). The [staging drill](STAGING.md) requires reviewed Railway evidence and a separate decision. This runbook covers the independent long-lived operator service.
 
 These commands run from a reviewed checkout on a trusted Linux operator host. The four Claude Code agents are still available interactively. Only the separate fleet path provides a Docker boundary. Nothing starts on install. Initialise the protected plan as described in README before starting services. Use one operator host per repository. Changing policy invalidates outstanding signatures.
 

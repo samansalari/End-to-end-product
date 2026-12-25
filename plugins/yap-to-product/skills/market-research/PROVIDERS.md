@@ -9,6 +9,20 @@ Use the smallest set of providers the user approved. Set only the required varia
 | [Apify Website Content Crawler](https://apify.com/apify/website-content-crawler/input-schema) | `APIFY_TOKEN` | Explicit page URLs for the fixed `apify/website-content-crawler` Actor | Static page text and title |
 | [TinyFish TinyFetch](https://docs.tinyfish.ai/tinyfetch/tutorial) | `TINYFISH_API_KEY` | Explicit page URLs only | Page text and title, including some JavaScript-rendered pages |
 
+## Replay saved connector responses
+
+Run this from the plugin directory with your own local response files. These imports work offline without API keys. Only `--live` requests an external call.
+
+    python3 -I scripts/market.py discover brief.json scan --exa exa.json --parallel parallel.json --apify-news news.json --limit 10
+
+| Flag | Expected JSON | How it is used |
+| --- | --- | --- |
+| `--exa` | `results` with URLs, highlights or text, optional `publishedDate` | Normalize and retain excerpts for review |
+| `--parallel` | `results` with URLs, excerpts or text, optional `publish_date` | Merge matching URLs and preserve provider attribution |
+| `--apify-news` | Google News `items` or a bare array with URL, title and optional `publishedAt` | Save headlines as unverified leads only |
+
+Each input has its own limit. The summary reports distinct URLs across all results, URLs with source text and URLs found only in headlines. A headline has no citation ID. Follow it to the original publisher, check the claim and collect the original text separately. Search excerpts still require review. Supporting payment and feasibility claims require independent direct records. Keep raw responses private.
+
 ## Scope and cost
 
 - Each selected provider receives one HTTPS POST. Search uses a query of 1–500 characters. Both readers require 1–10 public HTTPS URLs within the result limit. Review them first. Never pass signed links, customer data, account pages or action URLs. Search hits never trigger automatic page visits.

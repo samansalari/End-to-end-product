@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import html
 import json
+import re
 import sys
 from pathlib import Path
 from textwrap import wrap
@@ -40,6 +41,18 @@ def check(brief):
     }
     if timed:
         fields.add("fps")
+    if "palette" in brief:
+        fields.add("palette")
+        colors = brief["palette"]
+        require(
+            isinstance(colors, list)
+            and len(colors) == 3
+            and all(
+                isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)
+                for c in colors
+            ),
+            "three hex colors required",
+        )
     require(set(brief) == fields, "brief fields")
     for key in ("goal", "audience"):
         require(line(brief[key], 240), key)
@@ -225,6 +238,7 @@ def timeline(b):
 def composition(brief, track):
     # Never put prompt text, captions, HTML, or caller-defined paths into source.
     data = {
+        "effect": brief["medium"],
         "width": brief["width"],
         "height": brief["height"],
         "fps": track["fps"],
