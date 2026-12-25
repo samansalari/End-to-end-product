@@ -1,6 +1,10 @@
-# Yap to Product 0.5.0-rc.1
+# Yap to Product 0.6.0-rc.1
 
 Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Four skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
+
+## Automation
+
+See [the operator guide](plugins/yap-to-product/AUTOMATION.md) for the container fleet, evaluation runner, GitHub webhook listener and Coolify integration. All services are opt-in.
 
 ## Install
 
@@ -25,7 +29,7 @@ Copy example.json to plan.json. Replace repo with the exact owner/name and proje
 
 Replace DIGEST with the preview digest. Preview and init stay local. Sync writes the approved backlog. Reuse sync to reconcile after interruptions. Local transitions persist before remote sync, so do not replay a transition after a remote error. Never use the demo ledger to authorise releases. Protected mode uses protected.py plan.json sync DIGEST and optionally "autoSyncStatus":true in the operator policy.
 
-Each task needs id, title, criteria and needs. Optional fields include parent (task ID), labels (array), milestone (title), pr (number) and bucket (Ideas, Backlog or Ready). A criterion containing [needs:catalog] also declares a dependency. The adapter creates missing Issues, labels, milestones, sub-issue links and blocked-by links, adds cards and updates Status. An explicit PR or a unique same-repository PR for the recorded branch gets a cross-reference comment. This never closes an issue. The default Todo/In Progress/Done options must exist. Detailed stages use yap: labels and matching board options where configured. Select Board layout in Projects to group cards by Status. No background daemon runs.
+Each task needs id, title, criteria and needs. Optional fields include parent (task ID), labels (array), milestone (title), pr (number) and bucket (Ideas, Backlog or Ready). A criterion containing [needs:catalog] also declares a dependency. The adapter creates missing Issues, labels, milestones, sub-issue links and blocked-by links, adds cards and updates Status. An explicit PR or a unique same-repository PR for the recorded branch gets a cross-reference comment. This never closes an issue. The default Todo/In Progress/Done options must exist. Detailed stages use yap: labels and matching board options where configured. Select Board layout in Projects to group cards by Status. The optional watch command enables background reconciliation.
 
 Use one writer per plan. Each local ledger binds an immutable plan, including repo and Project title. Changed scope requires a reviewed new ledger and reconciliation. Existing issue descriptions and milestones are preserved. Matching uses a hidden issue-body marker. Ambiguous, missing or uncertain bindings stop writes. Verify any pre-existing project of that title before first sync. The API can partially succeed. Reconcile before resuming. Preserve the ledger when moving machines.
 
@@ -42,7 +46,7 @@ For an isolated test container, docker build -t yap-tests:local . then sh plugin
 
 ## Protected operator workflow
 
-Use a separately administered, reviewed copy of scripts on a host inaccessible to the coding agent. Run python3 -I on this copy only. A person able to edit the operator database, policy, code or trust files can override local controls. Protect GitHub workflows, enforce branch review and isolate deployment credentials externally. The CLI never deploys an application. Manual staging, backups, monitoring setup and rollout approval remain operator responsibilities.
+Use a separately administered, reviewed copy of scripts on a host inaccessible to the coding agent. Run python3 -I on this copy only. A person able to edit the operator database, policy, code or trust files can override local controls. Protect GitHub workflows, enforce branch review and isolate deployment credentials externally. Only an explicitly enabled Coolify policy can trigger deployment on signed release. Manual staging, backups, monitoring setup and rollout approval remain operator responsibilities.
 
 1. Copy example.json to plan.json and replace all example data. Run the preview command on plan.json. Confirm scope and digest. Use a GitHub repository slug and Project title. Keep one authoritative host and one plan per release. Changes to a plan create a distinct ledger. Reconcile previous tickets and approvals manually before changing plans.
 2. Create ~/.yap-protected with mode 0700. Save a reviewed policy.json there using real workflow numeric IDs, the plan digest, trusted base branch, reviewer names and health host. Example only:

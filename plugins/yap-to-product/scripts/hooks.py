@@ -69,14 +69,18 @@ def drain(db, plan, read=github):
         db.execute(
             "CREATE TABLE IF NOT EXISTS incoming(task TEXT PRIMARY KEY,data TEXT)"
         )
-    for item, number in db.execute(
-        "SELECT id,issue FROM inbox WHERE received>=0 ORDER BY rowid LIMIT 100"
-    ).fetchall():
+    queue = db.execute(
+        "SELECT issue,max(rowid) FROM inbox WHERE received>=0 GROUP BY issue"
+    ).fetchall()
+    for number, last in queue:
         key = mapping.get(plan["repo"] + "#" + str(number))
         if key:
             remote = read(plan["repo"], "issues/" + str(number))
             require(
-                remote["number"] == number and "pull_request" not in remote,
+                remote["number"] == number
+                and "pull_request" not in remote
+                and remote["repository_url"]
+                == "https://api.github.com/repos/" + plan["repo"],
                 "issue mismatch",
             )
             labels = [v["name"] for v in remote["labels"]]
@@ -92,18 +96,52 @@ def drain(db, plan, read=github):
                 db.execute(
                     "INSERT OR REPLACE INTO incoming VALUES (?,?)", (key, encode(value))
                 )
-            db.execute("UPDATE inbox SET received=-1 WHERE id=?", (item,))
+            db.execute(
+                "UPDATE inbox SET received=-1 WHERE issue=? AND rowid<=?",
+                (number, last),
+            )
     return {
         key: json.loads(value)
         for key, value in db.execute("SELECT task,data FROM incoming")
     }
 
 
-def serve(db, plan, port):
+def watch(db, plan, policy, config):
+    from board import publish
+    from fleet import orchestrate
+
+    require(policy.get("webhooks") is True, "enable webhooks first")
+    last = None
+    while json.loads(config.read_text()) == policy:
+        drain(db, plan)
+        state = execute(db, plan, "status")
+        fingerprint = encode(
+            {
+                k: [
+                    v["stage"],
+                    v.get("issue"),
+                    v.get("remote", {}).get("paused", False),
+                ]
+                for k, v in state.items()
+            }
+        )
+        if last != fingerprint:
+            if policy.get("autoSyncStatus") is True:
+                publish(db, plan, validate(plan))
+            if policy.get("autoFleet") is True:
+                results = orchestrate(db, plan, policy["fleet"])
+                print(encode({k: v["status"] for k, v in results.items()}), flush=True)
+            last = fingerprint
+        time.sleep(15)
+
+
+def server(db, plan, port):
     secret = os.environ["YAP_WEBHOOK_SECRET"].encode()
     require(len(secret) >= 32, "short webhook secret")
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 5
+
         def do_POST(self):
             try:
                 self.connection.settimeout(5)
@@ -112,7 +150,7 @@ def serve(db, plan, port):
                 raw = self.rfile.read(length)
                 require(len(raw) == length, "truncated")
                 receive(db, plan["repo"], secret, self.headers, raw)
-            except (TypeError, KeyError, ValueError, OSError):
+            except (TypeError, KeyError, ValueError, OSError, RecursionError):
                 self.send_error(400)
                 return
             self.send_response(202)
@@ -121,7 +159,7 @@ def serve(db, plan, port):
         def log_message(self, *args):
             pass
 
-    HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    return HTTPServer(("127.0.0.1", port), Handler)
 
 
 if __name__ == "__main__":
@@ -129,9 +167,10 @@ if __name__ == "__main__":
     plan = json.loads(Path(filename).read_text())
     path = Path.home() / ".yap-protected" / (validate(plan) + ".sqlite")
     require(path.is_file() and not path.is_symlink(), "initialise protected plan first")
+    os.umask(0o077)
     db = sqlite3.connect(path)
     if mode == "listen":
-        serve(db, plan, int(args[0]) if args else 8971)
+        server(db, plan, int(args[0]) if args else 8971).serve_forever()
     elif mode == "drain":
         print(encode(drain(db, plan)))
     else:

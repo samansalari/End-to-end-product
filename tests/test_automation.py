@@ -71,7 +71,12 @@ class Automation(unittest.TestCase):
 
         def read(*args):
             return dict(
-                number=5, state="closed", title="A", labels=[], updated_at="now"
+                repository_url="https://api.github.com/repos/org/repo",
+                number=5,
+                state="closed",
+                title="A",
+                labels=[],
+                updated_at="now",
             )
 
         hooks.drain(self.db, self.plan, read)
@@ -169,3 +174,40 @@ class Automation(unittest.TestCase):
     def test_mismatch(self):
         with self.assertRaises(ValueError):
             self.deployment(True)
+
+    def test_http(self):
+        import http.client
+        import threading
+
+        db = sqlite3.connect(":memory:", check_same_thread=False)
+        self.addCleanup(db.close)
+        with patch.dict("os.environ", YAP_WEBHOOK_SECRET=self.key.decode()):
+            listener = hooks.server(db, self.plan, 0)
+        with listener:
+            thread = threading.Thread(target=listener.serve_forever, daemon=True)
+            thread.start()
+            try:
+                for raw, code in [(self.body, 202), (self.body + b"x", 400)]:
+                    conn = http.client.HTTPConnection(
+                        *listener.server_address, timeout=4
+                    )
+                    conn.request("POST", "/github", raw, self.headers)
+                    self.assertEqual(conn.getresponse().status, code)
+                    conn.close()
+            finally:
+                listener.shutdown()
+                thread.join()
+        self.assertEqual(db.execute("select count(*) from inbox").fetchone()[0], 1)
+
+    def test_watch(self):
+        cfg = {"webhooks": True, "autoFleet": True, "fleet": self.cfg}
+        from unittest.mock import Mock
+
+        conf = Mock()
+        conf.read_text.side_effect = [json.dumps(cfg), json.dumps(cfg), "{}"]
+        with (
+            patch.object(hooks.time, "sleep"),
+            patch.object(fleet, "orchestrate", return_value={}) as run,
+        ):
+            hooks.watch(self.db, self.plan, cfg, conf)
+            run.assert_called_once()

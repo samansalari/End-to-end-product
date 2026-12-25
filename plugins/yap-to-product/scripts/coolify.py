@@ -73,6 +73,12 @@ def deploy(db, plan, key, policy, request):
         ),
         "unexpected deployment target",
     )
+    if policy.get("webhooks") is True:
+        from hooks import drain
+
+        remote = drain(db, plan)
+        check(not remote.get(key, {}).get("paused"), "remote hold")
+    check(execute(db, plan, "status")[key]["stage"] == "release", "release revoked")
     identity = digest([host, app, sha])
     with db:
         db.execute(

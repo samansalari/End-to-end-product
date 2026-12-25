@@ -129,6 +129,7 @@ def orchestrate(db, plan, cfg, run=isolated):
         db.execute("CREATE TABLE IF NOT EXISTS fleet(id TEXT PRIMARY KEY,result TEXT)")
     with futures.ThreadPoolExecutor(max_workers=workers) as pool:
         for key in allowed:
+            state = execute(db, plan, "status")
             task = taskmap[key]
             if (
                 state[key]["stage"] not in ("ready", "start")
@@ -150,7 +151,7 @@ def orchestrate(db, plan, cfg, run=isolated):
                     continue
             results = {}
 
-            def invoke(role):
+            def invoke(role, context=context):
                 return run(images[role], dict(context, role=role), timeout)
 
             try:
@@ -179,4 +180,5 @@ def orchestrate(db, plan, cfg, run=isolated):
 
 if __name__ == "__main__":
     conf = json.loads(Path(sys.argv[1]).read_text())
-    print(encode(evaluate(conf["candidates"], conf["cases"], conf["timeout"])))
+    scores = evaluate(conf["candidates"], conf["cases"], conf["timeout"])
+    print(encode({"scores": scores, "selected": select(scores, conf.get("floor", 1))}))

@@ -67,6 +67,13 @@ def gate(db, plan, key, policy, root, request, signature):
         require(request["evidence"] == evidence, "remote evidence changed")
         if action == "review":
             require(proof["reviewer"] == evidence["reviewer"], "reviewer mismatch")
+    if action == "live" and policy.get("coolify", {}).get("autoDeploy") is True:
+        cfg = policy["coolify"]
+        job = db.execute(
+            "SELECT job FROM deployments WHERE id=? AND status='verified'",
+            (digest([cfg["host"], cfg["uuid"], sha]),),
+        ).fetchone()
+        require(job and job[0] == proof["deployment"], "unverified Coolify job")
     if action == "live":
         health = get(policy["health_host"], "/health")
         require(
@@ -108,11 +115,15 @@ def run():
     require(cmd == "init" or path.is_file(), "missing ledger")
     db = sqlite3.connect(path)
     try:
-        if policy.get("webhooks") is True:
+        if policy.get("webhooks") is True and cmd != "init":
             from hooks import drain
 
             drain(db, plan)
-        if cmd == "fleet":
+        if cmd == "watch":
+            from hooks import watch
+
+            watch(db, plan, policy, config)
+        elif cmd == "fleet":
             from fleet import orchestrate
 
             print(encode(orchestrate(db, plan, policy["fleet"])))
