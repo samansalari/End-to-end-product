@@ -1,15 +1,30 @@
-# Yap to Product 0.8.0-rc.1
+# Yap to Product 0.8.0-rc.2
 
-Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Six skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
+Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Eight skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
 
-## Start with 0.8
+## Start inside Claude on a Mac
 
-Use [one private API key file](plugins/yap-to-product/SETUP.md) on the operator host. Inside the plugin directory run:
+Use **Claude Desktop → Code → Local** with a trusted project. The plugin runs in that local Claude Code session. No Railway service, shell session or cloned repository is needed for day-to-day use. Ordinary web chat cannot run tools on your Mac. Use Python 3.11+ from python.org or Homebrew. GitHub publishing needs gh. Each renderer needs its own local dependencies.
 
-    python3 -I scripts/connect.py init
-    python3 -I scripts/connect.py status
+Add this marketplace and install once in Claude Code. If already installed, update the yap-local marketplace and plugin from the plugin manager, then reload the session.
 
-Edit `~/.config/yap-to-product/keys.env` locally. Configure only the services you need. Keep the file out of source control. The [Railway proof of concept](plugins/yap-to-product/SETUP.md#railway-first) uses the root Dockerfile.railway, health checks, a synthetic demo and a signed GitHub webhook. [Staging](plugins/yap-to-product/STAGING.md) stays disabled until the proof is reviewed and a separate rehearsal is approved.
+    /plugin marketplace add samansalari/End-to-end-product
+    /plugin install yap-to-product@yap-local
+    /reload-plugins
+
+For an extracted ZIP, the marketplace root is the folder containing .claude-plugin/marketplace.json. Supply its absolute path in place of the repository name.
+
+| In Claude Code | What happens |
+| --- | --- |
+| `/yap-to-product:setup` | Create or check one private file. Show which services are configured. |
+| `/yap-to-product:setup juice` | Enter the key in a masked macOS dialog. Repeat for exa, parallel, apify, tinyfish, treg or github as needed. |
+| `/yap-to-product:setup check-juice` | Verify Juice authentication without generating a design. |
+| `/yap-to-product:setup comfy` | Check the local ComfyUI service at 127.0.0.1 port 8188 without generating an image. |
+| `/yap-to-product:start Validate a UK booking app for barbers, draft a promo and preview a GitHub backlog` | Run the requested steps and review the outputs together. You can write the brief in your own language. |
+
+Keep secrets out of messages and the repository. The [private file](plugins/yap-to-product/SETUP.md) is separate from the plugin and persists across upgrades. The plugin runs local scripts through Claude's normal permissions. Paid services and publishing need explicit approval. External APIs need internet access. Local ComfyUI requires a running server and compatible model on the same machine. Inbound GitHub events require a separate reachable listener. Protected releases stay with the independent operator.
+
+The optional [Railway demo](plugins/yap-to-product/SETUP.md#railway-first) is a separate test receiver. [Staging](plugins/yap-to-product/STAGING.md) stays disabled until a separate rehearsal is approved.
 
 - [Market analysis](plugins/yap-to-product/skills/market-research/ANALYSIS.md) estimates TAM, SAM, SOM and break-even from cited inputs or explicit assumptions. A recurring monitor tracks pricing and feature mentions from selected pages.
 - [Creative production](plugins/yap-to-product/skills/creative-studio/STUDIO.md) renders SVG, Three.js and Remotion projects from fixed local templates. The operator supplies the approved design, assets and trusted toolchain.
@@ -18,15 +33,6 @@ Edit `~/.config/yap-to-product/keys.env` locally. Configure only the services yo
 ## Automation
 
 See [the operator guide](plugins/yap-to-product/AUTOMATION.md) for the container fleet, evaluation runner, GitHub webhook listener and Coolify integration. All services are opt-in.
-
-## Install
-
-In Claude Code run these commands in a clean profile. If you used the earlier local fork, remove the old yap-local entry first or use a separate profile.
-
-    /plugin marketplace add samansalari/End-to-end-product
-    /plugin install yap-to-product@yap-local
-
-For an extracted ZIP use the absolute path to the folder containing .claude-plugin/marketplace.json instead of the repository name. Check with claude plugin details yap-to-product@yap-local. Try /yap-to-product:delivery-plan with a brief. Use /yap-to-product:delivery-review for a scoped review or /yap-to-product:delivery-release for a handoff. The main skill also handles discovery. Agent delegation depends on Claude. The quick-fix helper has Edit access. Keep production credentials, signing keys and operator state outside the agent's account.
 
 ## Market research and creative work
 
@@ -37,7 +43,7 @@ For an extracted ZIP use the absolute path to the folder containing .claude-plug
 
 Search with Exa, Parallel or the free Treg organic search route. Extract selected pages with Apify or TinyFetch. The [field test](plugins/yap-to-product/skills/market-research/FIELD-TEST.md) uses saved live search results. Claims need dated human review. Keep research outside Git, use only the services you need and confirm metered calls before running them.
 
-Try the creative handoff locally from a checkout in a fresh private working directory. Replace PLUGIN with the absolute plugin directory.
+For an optional developer test, try the creative handoff locally from a checkout in a fresh private working directory. Replace PLUGIN with the absolute plugin directory.
 
     python3 -I "$PLUGIN/scripts/creative.py" "$PLUGIN/skills/creative-studio/example.json" draft
     python3 -I "$PLUGIN/scripts/juice.py" draft/brief.json design
@@ -48,6 +54,8 @@ These commands make no provider calls. Juice generates HTML with explicit opt-in
 See the [QA worker results](runtime/MODEL.md) for measured accuracy and failure cases. The operator guide includes read-only Coolify and GitHub webhook checks. Verify integrations on staging before enabling automation.
 
 ## GitHub Issues + Projects (default)
+
+Claude runs the approved unprotected backlog workflow in the local session. The commands below are for manual verification from a checkout.
 
 Install GitHub CLI (gh) and authenticate for github.com with access to the intended repository, Issues, pull requests and owner Projects. For interactive gh login use gh auth refresh -h github.com -s project if needed. Keep tokens out of plans and prompts. On a fork enable Settings → General → Features → Issues. A private board does not hide public issues.
 

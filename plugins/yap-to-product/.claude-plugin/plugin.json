@@ -1,7 +1,7 @@
 {
   "name": "yap-to-product",
-  "version": "0.8.0-rc.1",
-  "description": "Research a market, plan creative work with Juice, and manage GitHub Issues and Projects with verified delivery gates.",
+  "version": "0.8.0-rc.2",
+  "description": "Work inside Claude Code on your Mac. Research a market, create with Juice and local ComfyUI, and publish approved backlogs to GitHub Issues and Projects.",
   "license": "MIT",
   "author": {
     "name": "samansalari (fork of Armitanemati)"

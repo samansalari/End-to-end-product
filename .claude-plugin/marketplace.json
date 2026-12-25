@@ -1,6 +1,6 @@
 {
   "name": "yap-local",
-  "description": "Market research, creative production planning and controlled software delivery.",
+  "description": "Local Claude Code workflows for product research, creative production and delivery.",
   "owner": {
     "name": "Local fork"
   },
@@ -8,7 +8,7 @@
     {
       "name": "yap-to-product",
       "source": "./plugins/yap-to-product",
-      "description": "Research a market, plan creative work with Juice, and manage GitHub Issues and Projects with verified delivery gates."
+      "description": "Work inside Claude Code on your Mac. Research a market, create with Juice and local ComfyUI, and publish approved backlogs to GitHub Issues and Projects."
     }
   ]
 }

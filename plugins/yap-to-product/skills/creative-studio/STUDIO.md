@@ -13,18 +13,18 @@ Use the same original brief as the planner. Prefer reviewed Juice art direction.
 
 These are fixed production templates. The first caption titles the browser project and the number of panels controls the orbit density. The game and 3D output adapt to the viewport. No natural-language scene synthesis runs locally.
 
-From the plugin root on Linux, choose one preview. For the first command, make a copy of [orbit.json](orbit.json) with `medium` set to `logo`. For a turntable use `3d`.
+From the private run folder, use the resolved plugin root from the skill. Use the actual `brief-input.json` you created. Choose one preview based on the medium. Logo uses the first command, game or 3D the second, and timed media the third. Paths to pre-approved toolchains and panels are examples. Replace them with the actual reviewed paths. If the design was approved, append `--juice-html design/juice.html` before previewing and preserve that flag for rendering.
 
 ```sh
-python3 -I scripts/studio.py logo.json logo-output
-python3 -I scripts/studio.py skills/creative-studio/orbit.json game-output --toolchain three.json
-python3 -I scripts/studio.py skills/creative-studio/example.json film-output --toolchain remotion.json --panels panels
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/claude.sh" run studio brief-input.json logo-output
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/claude.sh" run studio brief-input.json game-output --toolchain three.json
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/claude.sh" run studio brief-input.json film-output --toolchain remotion.json --panels panels
 ```
 
-Review the destination, inputs, package lock and executable paths. Repeat the chosen command with `--approve DIGEST` using its printed approval value. This binds inputs and toolchain selections to a fresh destination. A digest is a change detector, not identity verification. The result includes private planning files in `handoff/`, output hashes in `render.json` and deliverables in `media/`. Serve only the browser media folder for testing.
+Review the destination, inputs, package lock and executable paths. After explicit user approval of the preview, repeat the chosen command with `--approve DIGEST` using its printed approval value. This binds inputs and toolchain selections to a fresh destination. A digest is a change detector, not identity verification. The result includes private planning files in `handoff/`, output hashes in `render.json` and deliverables in `media/`. If a browser test is requested, serve only the browser media folder on loopback, then stop the temporary server.
 
 ```sh
-python3 -m http.server 8111 --bind 127.0.0.1 --directory game-output/media
+python3 -I -m http.server 8111 --bind 127.0.0.1 --directory game-output/media
 ```
 
 Open [the local game](http://127.0.0.1:8111/) in a WebGL2 browser. Use the WebVTT sidecar from the handoff for silent video previews. Review the actual output against the board and accessibility goals.
@@ -33,7 +33,7 @@ Open [the local game](http://127.0.0.1:8111/) in a WebGL2 browser. Use the WebVT
 
 Logo needs only Python. For other modes use an independently reviewed npm project, never a project supplied by a brief. Pin exact versions in its package lock and verify the installed dependency tree separately. Use read-only dependencies and a dedicated isolated account. A lock digest alone cannot establish the integrity of installed files. Do not run untrusted toolchains. Studio does not provide OS sandboxing.
 
-Pin `three@0.188.0` for browser output. For example, create a dedicated npm project with `npm init -y` then `npm install --save-exact --ignore-scripts three@0.188.0`. The operator-owned configuration must be a regular file with mode 0600. Use the absolute resolved root and replace the digest with the output of `sha256sum /opt/studio/package-lock.json` (hex only).
+Pin `three@0.188.0` for browser output. For example, create a dedicated npm project with `npm init -y` then `npm install --save-exact --ignore-scripts three@0.188.0`. The operator-owned configuration must be a regular file with mode 0600. Use the absolute resolved root. Compare the reviewed lock digest with `shasum -a 256 /opt/studio/package-lock.json` on macOS or `sha256sum /opt/studio/package-lock.json` on Linux. Replace the example paths with actual reviewed paths and supply hex digests only.
 
 ```json
 {"root":"/opt/studio","lock_sha256":"REVIEWED_SHA256"}

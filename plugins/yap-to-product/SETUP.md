@@ -1,6 +1,14 @@
-# Private configuration and Railway proof of concept
+# Local Claude Code setup
 
-Use a trusted checkout and Python 3.11 or later on Linux. Run the examples from the plugin directory. The ZIP includes the repository, so that directory is `yap/plugins/yap-to-product`. Use a clean operator account. Keep the account and secret file inaccessible to untrusted agents. Process environment filtering does not isolate processes running under the same OS account.
+Select a local Code session on your Mac. Run `/yap-to-product:setup`. No deployment is required. Use Python 3.11+ from python.org or Homebrew. The installed launcher looks in the usual Apple Silicon and Intel paths. Claude can run the steps with your normal tool permissions.
+
+Use `/yap-to-product:setup juice` or name one of `exa`, `parallel`, `apify`, `tinyfish`, `treg`, `github`. Enter the key **only** in the macOS dialog titled Yap to Product. The dialog masks input. Selecting Save replaces that service's value. The file itself is plaintext at `~/.config/yap-to-product/keys.env` with owner-only access. Do not paste it into a prompt, share it or commit it. An agent running as the same user can technically access this file. Protect it with local access controls and keep production credentials on a separate operator account.
+
+To check Juice sign-in use `/yap-to-product:setup check-juice`. For local ComfyUI launch the server separately and use `/yap-to-product:setup comfy`. These checks do not generate content. Use `/yap-to-product:start` with a brief for the combined workflow. No webhook is needed to send an approved plan to GitHub. To stop using a previous PoC endpoint, disable its GitHub webhook before retiring that endpoint.
+
+## Optional manual setup and operator reference
+
+The following examples are for a trusted checkout with Python 3.11 or later. Run them from the plugin directory. Use a separate trusted Linux operator account for hosting, protected automation and release rehearsal. Process environment filtering does not isolate processes running under the same OS account.
 
 ## One local file
 

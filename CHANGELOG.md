@@ -1,5 +1,11 @@
 # Changes
 
+## 0.8.0-rc.2
+
+- Added /yap-to-product:setup and /yap-to-product:start for local Claude Code sessions. The Mac dialog accepts one masked service key at a time and preserves the other fields in the same private file.
+- Run research, creative production, plan validation and approved backlog publication from the installed plugin. Optional account and ComfyUI checks do not start generation.
+- Test a separate installation path and project, private configuration updates and macOS dialog compilation. Hosting and protected release operations stay separate.
+
 ## 0.8.0-rc.1
 
 - A private operator key file with per-command filtering and an optional Railway proof of concept. A separate Coolify rehearsal checks deployment and rollback against a reviewed proof.

@@ -7,6 +7,7 @@ import re
 import secrets
 import stat
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -97,7 +98,7 @@ def allowed(module, args):
     if module in ("market", "competition"):
         # Pass only the providers explicitly selected in this invocation.
         flags = {a.split("=", 1)[1] for a in args if a.startswith("--live=")}
-        flags.update(b for a, b in zip(args, args[1:]) if a == "--live")
+        flags.update(b for a, b in pairwise(args) if a == "--live")
         return {
             KEYS[n]
             for n in flags
@@ -150,7 +151,18 @@ def main():
         default=FILE,
         help="absolute private path outside the checkout",
     )
-    parser.add_argument("command", choices=("init", "status", "juice-check", "run"))
+    parser.add_argument(
+        "command",
+        choices=(
+            "init",
+            "setup",
+            "configure",
+            "status",
+            "juice-check",
+            "comfy-check",
+            "run",
+        ),
+    )
     parser.add_argument("args", nargs=argparse.REMAINDER)
     opts = parser.parse_args()
     path = opts.file
@@ -165,6 +177,28 @@ def main():
         else HERE.parent
     )
     require(not path.is_relative_to(root), "store private keys outside the checkout")
+    if opts.command == "comfy-check":
+        from local_setup import check_comfy
+
+        require(not opts.args, "no arguments expected")
+        check_comfy()
+        return
+    if opts.command in ("setup", "configure"):
+        from local_setup import SERVICES, configure, report
+
+        if opts.command == "configure":
+            require(
+                len(opts.args) == 1 and opts.args[0] in SERVICES,
+                "pass one service name only, never a key",
+            )
+        else:
+            require(not opts.args, "no arguments expected")
+        if not os.path.lexists(path):
+            init(path)
+        if opts.command == "configure":
+            configure(path, opts.args[0], read)
+        report(read(path))
+        return
     if opts.command == "init":
         init(path)
         print(f"Created {path}. Edit it locally. Never share the contents.")

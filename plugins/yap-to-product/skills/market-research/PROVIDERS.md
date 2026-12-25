@@ -1,6 +1,6 @@
 # Live market sources
 
-Use the smallest set of providers the user approved. Set only the required variables in the operator's environment or secret manager. Never paste a key into a prompt, request file, issue or command argument.
+Use the smallest set of providers the user approved. Use `/yap-to-product:setup` for private configuration. The launcher passes only selected credentials. Never paste a key into a prompt, request file, issue or command argument.
 
 | Provider | Environment variable | Data sent | Evidence returned |
 | --- | --- | --- | --- |
@@ -8,12 +8,13 @@ Use the smallest set of providers the user approved. Set only the required varia
 | [Parallel Search](https://docs.parallel.ai/search/search-quickstart) | `PARALLEL_API_KEY` | Keyword query in `search_queries` and limit in `advanced_settings.max_results` on `/v1/search` | Excerpts and source metadata |
 | [Apify Website Content Crawler](https://apify.com/apify/website-content-crawler/input-schema) | `APIFY_TOKEN` | Explicit page URLs for the fixed `apify/website-content-crawler` Actor | Static page text and title |
 | [TinyFish TinyFetch](https://docs.tinyfish.ai/tinyfetch/tutorial) | `TINYFISH_API_KEY` | Explicit page URLs only | Page text and title, including some JavaScript-rendered pages |
+| Treg organic search | `TREG_TOKEN` | Public query and result limit using `treg.google.serp.organic:free` | Organic search results when the route is available |
 
 ## Replay saved connector responses
 
-Run this from the plugin directory with your own local response files. These imports work offline without API keys. Only `--live` requests an external call.
+Use the resolved plugin root from the skill and approved local response files in the private run folder. These imports work offline without API keys. Only `--live` requests an external call.
 
-    python3 -I scripts/market.py discover brief.json scan --exa exa.json --parallel parallel.json --apify-news news.json --limit 10
+    sh "${CLAUDE_PLUGIN_ROOT}/scripts/claude.sh" run market discover brief.json scan --exa exa.json --parallel parallel.json --apify-news news.json --limit 10
 
 | Flag | Expected JSON | How it is used |
 | --- | --- | --- |
