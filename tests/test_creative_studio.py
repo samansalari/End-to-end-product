@@ -14,7 +14,8 @@ import studio
 
 class Production(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        # macOS commonly exposes $TMPDIR via /var -> /private/var.
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.out = self.root / "out"
         self.brief = json.loads((studio.STUDIO / "orbit.json").read_bytes())
 
@@ -69,6 +70,15 @@ class Production(unittest.TestCase):
         lock.write_text("{}")
         with self.assertRaisesRegex(ValueError, "lock mismatch"):
             studio.produce(self.brief, self.out, toolchain=cfg)
+
+    def test_reject_aliased_toolchain_root(self):
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        cfg = self.root / "cfg.json"
+        cfg.write_text(json.dumps({"root": str(alias), "lock_sha256": "0" * 64}))
+        cfg.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "absolute toolchain root"):
+            studio.tools(cfg, False)
 
     def test_refuse_panel_changed_since_preview(self):
         brief = json.loads((studio.STUDIO / "example.json").read_bytes())

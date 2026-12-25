@@ -13,6 +13,8 @@ Use the same original brief as the planner. Prefer reviewed Juice art direction.
 
 These are fixed production templates. The first caption titles the browser project and the number of panels controls the orbit density. The game and 3D output adapt to the viewport. No natural-language scene synthesis runs locally.
 
+On macOS, use the reviewed physical directory for the toolchain root. Check it with `pwd -P` in that directory. For example, a path under `/var` may resolve under `/private/var`. Confirm the resolved location before trusting a toolchain.
+
 From the private run folder, use the resolved plugin root from the skill. Use the actual `brief-input.json` you created. Choose one preview based on the medium. Logo uses the first command, game or 3D the second, and timed media the third. Paths to pre-approved toolchains and panels are examples. Replace them with the actual reviewed paths. If the design was approved, append `--juice-html design/juice.html` before previewing and preserve that flag for rendering.
 
 ```sh

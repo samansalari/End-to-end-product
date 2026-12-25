@@ -47,3 +47,32 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_creative*.py' -v
           python3 -B -m unittest discover -s tests -p test_comfy.py -v
           python3 -B -m unittest discover -s tests -p test_market.py -v
+      - name: Install the marketplace and inspect Claude Code on a clean Mac profile
+        run: |
+          set -euo pipefail
+          export HOME="$(mktemp -d "$RUNNER_TEMP/yap.XXXXXXXX")"
+          export CLAUDE_CONFIG_DIR="$HOME/.claude" CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+          case "$(uname -m)" in
+            arm64)
+              arch=arm64
+              expected='ygAGn2BPSlrr3kACiuPG5P3keIb4MEJaUFVWIdquH2Y+3cTrIwWKCowp1HqBfQi3UUS+q0YCMK0v3LqucM0Q2A==' ;;
+            x86_64)
+              arch=x64
+              expected='4+KFh39Rxp5rUTftGUZS4abMb0rtfyhvRVd/6NWoktIBsE+lmfMMVMmGipq1NKS+oUIRRyvpqfkBM54PYA9quw==' ;;
+            *) exit 1 ;;
+          esac
+          package="claude-code-darwin-$arch"
+          curl --fail --silent --show-error --retry 2 --max-time 120 \
+            "https://registry.npmjs.org/@anthropic-ai/$package/-/$package-2.1.358.tgz" \
+            -o "$HOME/claude.tgz"
+          test "$(openssl dgst -sha512 -binary "$HOME/claude.tgz" | openssl base64 -A)" = "$expected"
+          tar -xzf "$HOME/claude.tgz" -C "$HOME" package/claude
+          cli="$HOME/package/claude"
+          "$cli" --version
+          "$cli" plugin validate .
+          "$cli" plugin validate plugins/yap-to-product
+          "$cli" plugin marketplace add "$PWD"
+          "$cli" plugin install yap-to-product@yap-local
+          "$cli" plugin details yap-to-product@yap-local | tee "$HOME/components"
+          grep -Fq 'setup' "$HOME/components"
+          grep -Fq 'start' "$HOME/components"
