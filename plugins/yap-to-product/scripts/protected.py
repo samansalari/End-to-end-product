@@ -89,13 +89,21 @@ def run():
         not root.is_symlink() and not root.stat().st_mode & 0o077,
         "private root required",
     )
-    policy = json.loads((root / "policy.json").read_text())
+    config = root / "policy.json"
+    require(
+        config.is_file()
+        and not config.is_symlink()
+        and not config.stat().st_mode & 0o022,
+        "unsafe policy",
+    )
+    policy = json.loads(config.read_text())
     require(policy["plan"] == token, "untrusted plan")
     if cmd == "tracker":
         print(encode(tracker(plan, *args, repo=policy["repo"])))
         return
     path = root / (token + ".sqlite")
     require(not path.is_symlink(), "unsafe path")
+    require(cmd == "init" or path.is_file(), "missing ledger")
     db = sqlite3.connect(path)
     try:
         if cmd == "snapshot":
@@ -155,7 +163,9 @@ def run():
                 ),
                 "signed operation required",
             )
-            key, proof = (args + ["", "{}"])[:2] if len(args) != 1 else (args[0], "{}")
+            require(len(args) <= 2, "extra arguments")
+            key = args[0] if args else ""
+            proof = args[1] if len(args) == 2 else "{}"
             print(encode(execute(db, plan, cmd, key, json.loads(proof), token)))
     finally:
         db.close()

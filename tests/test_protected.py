@@ -43,6 +43,8 @@ class Gate(unittest.TestCase):
             head=dict(sha=SHA, repo=repo),
             base=dict(ref="main", repo=repo),
             draft=False,
+            state="open",
+            merged=False,
             user=dict(login="dev"),
         )
         self.reviews = [dict(user=dict(login="qa"), state="APPROVED", commit_id=SHA)]

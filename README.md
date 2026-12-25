@@ -1,53 +1,76 @@
-# Yap to Product 0.3.0-rc.1 | local evaluation
+# Yap to Product 0.4.0-rc.2
 
-Independent experimental fork of Armitanemati/yap-to-product at 6dd83749eac5d885365d4b5ca8a824cf1e3da4fc. Original MIT licence included. This fork adds a local SQLite ledger to the planning skill. Use a disposable test project. No remote installation, Jira credentials, network writes or deployment are required by the CLI.
+Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Four skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
 
-## Try locally from this folder
+## Install
 
-Python 3.11+ on Linux or macOS, no pip dependencies.
-
-    python3 -B -m unittest discover -s tests -v
-    python3 -I plugins/yap-to-product/scripts/yap.py example.json preview
-
-For Claude Code, in a clean test profile with no conflicting plugin installed, use the absolute path to the extracted folder containing .claude-plugin/marketplace.json.
+In Claude Code run these commands in a clean profile. If you used the earlier local fork, remove the old yap-local entry first or use a separate profile.
 
     /plugin marketplace add /absolute/path/to/yap
     /plugin install yap-to-product@yap-local
 
-Check that the skill and agent load before use. The original public marketplace installs the upstream version. This package has not been exercised inside Claude Code.
+Use the absolute path to the extracted ZIP folder containing .claude-plugin/marketplace.json or clone the release branch with git clone --branch yap/release-0.4.0-rc.2 --single-branch https://github.com/samansalari/End-to-end-product.git yap and use that directory. The default branch may be older. Check with claude plugin details yap-to-product@yap-local. Try /yap-to-product:delivery-plan with a brief. Use /yap-to-product:delivery-review for a scoped review or /yap-to-product:delivery-release for a handoff. The main skill also handles discovery. Agent delegation depends on Claude. The quick-fix helper has Edit access. Keep production credentials, signing keys and operator state outside the agent's account.
 
-## Operator guide
+## Offline demo and verification
 
-Copy example.json outside the plugin and edit it first. Use stable IDs and one immutable plan per site/project. Review preview before copying its digest. Commands below assume a reviewed plan and references, never use sample evidence as real evidence.
+Run from the checkout root with Python 3.11 to 3.13 on Linux, OpenSSH ssh-keygen and no Python dependencies.
 
-    engine=plugins/yap-to-product/scripts/yap.py
-    python3 -I "$engine" plan.json init --approve REVIEWED_DIGEST
-    python3 -I "$engine" plan.json status
-    python3 -I "$engine" plan.json start catalog --proof '{"branch":"feature/catalog"}'
-    python3 -I "$engine" plan.json audit
+    python3 -B -m unittest discover -s tests -v
+    python3 -B tests/benchmark.py
+    S=plugins/yap-to-product/scripts
+    python3 -I "$S/yap.py" example.json preview
 
-Each next command takes ACTION TASK --proof JSON. Provide exactly these fields. Use the same 40-character lowercase Git commit SHA throughout. Fields marked * require the string pass: followed by a real evidence reference. No tokens, personal information or raw logs.
+For an isolated test container, docker build -t yap-tests:local . then sh plugins/yap-to-product/scripts/sandbox.sh. Only the test suite uses the container. Claude sessions are outside this sandbox. The live GitHub smoke test runs in Actions on push. The model eval suite needs a logged-in Claude Code session and incurs model usage. In the plugin directory run claude plugin eval . --ablation with-without --runs 3 --no-publish. Inspect individual failures before comparing aggregate results. No paid eval is run by CI.
+
+## Protected operator workflow
+
+Use a separately administered, reviewed copy of scripts on a host inaccessible to the coding agent. Run python3 -I on this copy only. A person able to edit the operator database, policy, code or trust files can override local controls. Protect GitHub workflows, enforce branch review and isolate deployment credentials externally. The CLI never deploys an application. Manual staging, backups, monitoring setup and rollout approval remain operator responsibilities.
+
+1. Copy example.json to plan.json and replace all example data. Run the preview command on plan.json. Confirm scope and digest. The schema requires a Jira site even for offline exercises. Keep one authoritative host and one plan per release. Changes to a plan create a distinct ledger. Reconcile previous tickets and approvals manually before changing plans.
+2. Create ~/.yap-protected with mode 0700. Save a reviewed policy.json there using real workflow numeric IDs, the plan digest, trusted base branch, reviewer names and health host. Example only:
+
+    {"plan":"REVIEWED_DIGEST","repo":"org/repo","branch":"main","reviewers":["independent-reviewer"],"workflows":[12345],"health_host":"app.example.org"}
+
+3. Provision reviewer.allowed, operator.allowed and owner.allowed in that directory with mode 0600. Each file contains its matching principal followed by a space and that person's OpenSSH public key. Use distinct keys under separate custody. Record signer identities outside the repo. Private keys never enter the plugin. Set YAP_GITHUB_TOKEN only in the trusted process if needed, limited to read Actions, pull requests, contents and issues. Jira lookup requires YAP_JIRA_HOST equal to the approved hostname and YAP_JIRA_BASIC containing a base64 credential from a secret store. Never paste these into Claude.
+4. Start the ledger. The protected CLI takes positional JSON for normal actions. The demo yap.py uses --proof and --approve in a different database. Never use it as a protected fallback.
+
+    S=plugins/yap-to-product/scripts
+    python3 -I "$S/protected.py" plan.json init
+    python3 -I "$S/protected.py" plan.json start catalog '{"branch":"feature/catalog"}'
+    python3 -I "$S/protected.py" plan.json status
+    python3 -I "$S/protected.py" plan.json tracker github 1
+    python3 -I "$S/protected.py" plan.json tracker jira DEMO-1
+
+5. Record built and verify with the fields below. For each of review, release, live and accept repeat this process with a fresh snapshot and the corresponding proof.json. Replace 42 with the PR number. The signing person must inspect the canonical request and evidence independently. Transfer only the exact request to that person's trusted signing device and return its detached signature to the operator.
+
+    python3 -I "$S/protected.py" plan.json snapshot catalog 42 > snapshot.json
+    python3 -I "$S/prepare.py" snapshot.json review proof.json > request.json
+    ssh-keygen -Y sign -f /path/to/role_key -n yap-v1 request.json
+    python3 -I "$S/protected.py" plan.json apply catalog request.json request.json.sig
+
+The reviewer signs review, the operator signs release and live, and the owner signs accept. Use a fresh filename or archive the previous signature each time. Retain detached signatures externally. Signed requests expire after 15 minutes and any ledger change invalidates the sequence. Review and release re-read same-repository PR head, independent GitHub approval and latest push run for each configured workflow ID. Closed unmerged, draft, fork and 100+ review PRs are unsupported. Use a deployment that preserves the reviewed SHA. A squash or changed build requires new checks. A green run alone cannot establish workflow integrity. Protect workflow files independently. Live checks HTTPS /health for JSON status "ok" and commit equal to the reviewed SHA. Other proof references are human attestations.
+
+## Proof fields
+
+Use exactly the listed keys. Fields with * require a string beginning with pass: followed by an evidence reference. The commit is a full 40-character lowercase SHA.
 
 |Action|Fields|
 |---|---|
-|start|branch (all dependencies must be accepted)|
+|start|branch, after dependencies accepted|
 |built|commit, build*|
 |verify|commit, tests*, security*, acceptance*|
 |review|commit, reviewer, review_url*|
 |release|commit, rollback, backup_restore*, staging*, monitoring, approval*|
 |live|commit, deployment, health*|
 |accept|commit, accepted_by*|
-|rework|reason (from built through live, invalidates prior gate progress)|
+|rework|reason, from built through live|
 
-Optional Jira pairing uses reserve TASK --approve REVIEWED_DIGEST then bind TASK --proof with issue, site and marker. Read plugins/yap-to-product/skills/yap-to-product/references/control.md before use. A reservation without a confirmed result remains locked for investigation. No automatic reset, cross-machine coordination, plan migration or remote API client exists. Each site/project uses one local database under ~/.yap-local. Back up the database with all writers stopped. Restore only to an isolated profile and reconcile remote changes before any writes.
+Read-only Jira and GitHub clients never create issues. For operator-assisted Jira creation reserve a plan ID, then reconcile the exact site, issue and marker before bind. See skills/yap-to-product/references/control.md inside the plugin. Reservations do not coordinate across machines. Never retry creation on uncertain results.
 
-## Limits and release checklist
+## Recovery and operations
 
-The ledger validates sequence, fields and revision consistency. Anyone controlling the local account can alter records or fabricate evidence. The digest identifies a plan, it does not authenticate a person. Claude and other clients can bypass the CLI. Enforce permissions and deployment checks in the actual services. No CI results have been verified externally. The supplied GitHub workflow only tests this repository.
+Run protected.py plan.json backup to write ~/.yap-protected/recovery.sqlite. Archive it privately before another backup. Stop writers, preserve the original ledger and restore to an isolated profile under the plan digest plus .sqlite. Check status, audit, current release and remote tickets before switching. The backup covers only the ledger. Application data requires its own restore rehearsal.
 
-Before production, demonstrate in a sandbox:
-- Fresh Claude Code install and agent permissions, including blocked actions and hostile ticket text.
-- Jira issue creation, readback, timeout reconciliation, permission denial and human-only transitions using a restricted identity.
-- Protected CI verifying actual signed-in reviewers and the deployed revision, with independent staging health checks and rollback rehearsal.
-- Tested backups, recovery time, schema upgrades, multi-device conflict handling and plan revisions.
-- Repeatable model evaluation on representative briefs with expected tickets and zero unauthorised writes.
+Run python3 -I "$S/operations.py" monitor SHA for twelve samples spaced five seconds apart. Exit failure means investigate. For an operator-managed POSIX symlink deployment only, configure release_root, deployed and previous in the trusted policy before signing. Each immutable SHA directory must contain a matching REVISION file. The current symlink must point to the bare deployed SHA. With exclusive access and an approved rollback, run python3 -I "$S/operations.py" rollback DEPLOYED_SHA. This changes the pointer and checks health three times. Failure after switching leaves the changed pointer in place. Inspect before further action. It cannot reverse database changes, restart services or manage Coolify. Use the platform's rollback mechanism for other layouts.
+
+This is a release candidate. Test in an isolated account before production. No model quality, live Jira, external approval chain or production recovery certification is implied.

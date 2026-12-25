@@ -5,3 +5,11 @@ Thumbs.db
 __pycache__/
 *.sqlite*
 .env*
+
+**/evals/results/
+*.sqlite
+*.sig
+policy.json
+request.json
+proof.json
+snapshot.json

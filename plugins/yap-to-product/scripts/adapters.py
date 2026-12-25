@@ -76,7 +76,8 @@ def attest(policy, sha, pr):
         and pull["base"]["ref"] == policy["branch"]
         and pull["base"]["repo"]["full_name"] == repo
         and pull["head"]["repo"]["full_name"] == repo
-        and not pull["draft"],
+        and not pull["draft"]
+        and (pull["state"] == "open" or pull["merged"] is True),
         "unexpected PR target",
     )
     reviews = github(repo, f"pulls/{pr}/reviews?per_page=100")
