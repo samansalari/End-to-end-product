@@ -1,6 +1,6 @@
 # Scalability epic
 
-Create one epic named "Scalability" with the lowest priority, in To Do, labeled `scalability`. Add the tasks below. Each task gets its **Start when** line and the filled-in prompt in a code block.
+Create one epic named "Scalability" with the lowest priority, in To Do, labeled `scalability`. Before launch put baseline CI, monitoring, security and applicable tested recovery in a separate required Foundation epic. Only add deferred growth work below, skipping duplicates. Each task gets its **Start when** line and the filled-in prompt in a code block.
 
 | Task | Start when | Focus line |
 |---|---|---|

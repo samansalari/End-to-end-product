@@ -17,7 +17,7 @@ Many cannot create projects, add statuses, or edit workflows. If yours cannot, t
 
 1. Confirm the site and project key with the user. Do not guess between several projects.
 2. Read the issue types for the project (Epic and Task or Story must exist).
-3. Read the available transitions on one existing issue. If the project is empty, create the first epic only after the preview is approved, then read its transitions.
+3. Inspect board mapping and per-type workflow metadata. A column can contain multiple statuses. Query transitions for the particular issue immediately before each move. If the project is empty, create the first epic only after the preview is approved, then read its transitions.
 4. If a required status is missing, stop, name it, and offer guide C or the closest mapping (for example "Backlog" for "For Future"). Use a mapping only if the user agrees.
 
 ## Mapping
@@ -37,7 +37,7 @@ Many cannot create projects, add statuses, or edit workflows. If yours cannot, t
 
 ## Working by key and reporting stages
 
-Jira keys look like `AR-1`: the project key, a hyphen, and a number. When the user says "start AR-1", read that issue, transition it to In Progress, and report by key from then on.
+Jira keys look like `AR-1`: the project key, a hyphen, and a number. When the user says "start AR-1", read that issue, require local start success, then transition it to In Progress, and report by key from then on.
 
 Jira statuses only show the workflow column. Track the deployment stage with labels as well, so a report is accurate:
 
@@ -46,8 +46,8 @@ Jira statuses only show the workflow column. Track the deployment stage with lab
 | Not started | To Do or For Future | none |
 | In progress | In Progress | none |
 | Built, not deployed | In Progress | `built` |
-| On staging, needs QA | Testing (or In Progress if no Testing column) | `on-staging`, `needs-qa` |
-| In production | Testing or Done | `in-production` |
+| On staging, needs QA | Keep In Progress until human transitions | `on-staging`, `needs-qa` |
+| In production | Keep current human-controlled status | `in-production` |
 | Blocked | unchanged | `blocked`, plus a comment with the reason and an "is blocked by" link when another issue is the cause |
 | Done | Done | none |
 
@@ -58,7 +58,7 @@ To answer "where is AR-1?", read the issue's status, labels, and latest comment,
 To report on everything in progress:
 
 ```
-project = ABC AND statusCategory != Done ORDER BY updated DESC
+project = ABC AND statusCategory = "In Progress" ORDER BY updated DESC
 ```
 
 ## Searching for an existing epic
@@ -73,7 +73,7 @@ Replace `ABC` with the confirmed key and adjust the terms. If several epics matc
 
 1. Comment "Declined by user".
 2. Add the label `wont-do`.
-3. Transition to Done, with resolution "Won't Do" if the project offers it.
+3. Ask a human to resolve as Won't Do.
 
 ## Enforcing "humans move to Done"
 

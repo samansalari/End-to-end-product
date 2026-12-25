@@ -1,8 +1,8 @@
 {
-  "name": "yap-to-product",
+  "name": "yap-local",
   "description": "From brainstorm to buildable plan: phased backlog, guided setup, cost-aware building.",
   "owner": {
-    "name": "Armitanemati"
+    "name": "Local fork"
   },
   "plugins": [
     {

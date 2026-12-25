@@ -1,6 +1,6 @@
 # Workspace: Claude Code, project folder, memory, GitHub, phone
 
-Use with the guided setup protocol in `SKILL.md` section 7: at most five numbered steps per message, then a checkpoint. Commands here were current when written; if one fails, check the official docs at https://code.claude.com/docs and adapt. Never ask for or type passwords or tokens.
+Use with the guided setup protocol in `SKILL.md` section 10: at most five numbered steps per message, then a checkpoint. Commands here were current when written; if one fails, check the official docs at https://code.claude.com/docs and adapt. Never ask for or type passwords or tokens.
 
 ---
 
@@ -34,8 +34,8 @@ Requirements: a paid Claude plan (Pro, Max, Team, or Enterprise) or a Claude Con
    - Windows PowerShell: `mkdir $HOME\projects\plant-tracker; cd $HOME\projects\plant-tracker; claude -n plant-tracker`
    The first time, it asks you to log in through your browser.
 3. **Install this plugin** inside Claude Code (once per computer):
-   `/plugin marketplace add Armitanemati/yap-to-product`
-   `/plugin install yap-to-product@yap-to-product`
+   `/plugin marketplace add /absolute/path/to/unpacked/yap`
+   `/plugin install yap-to-product@yap-local`
 4. **Paste the handoff summary** as your first message.
 5. Reply in the new session; it continues from there.
 
@@ -52,7 +52,7 @@ Ask first: "Shall I create a project folder and a private GitHub repository for 
 Then, with the user's approval:
 1. Create the folder (for example `~/projects/<name>`) and move the session there (`/cd`, or ask the user to restart Claude Code inside it).
 2. Initialize git, and write `docs/brief.md` with the handoff summary and `README.md` with the project name and one-line purpose. Add a `.gitignore` suitable for the stack, which always ignores `.env` and secret files.
-3. If the GitHub CLI is installed and logged in (`gh auth status`), create the repository as **private** and push: `gh repo create <name> --private --source=. --push`. Confirm the name with the user before running it.
+3. Review staged files and make the initial commit with permission before pushing. If the GitHub CLI is installed and logged in (`gh auth status`), create the repository as **private** and push: `gh repo create <name> --private --source=. --push`. Confirm the name with the user before running it.
 4. If `gh` is missing or not logged in, guide the user instead:
    - Install the GitHub CLI: https://cli.github.com, then the user runs `gh auth login` themselves.
    - Or create the repository in the browser: https://github.com/new (private, no README), then add the remote and push with the commands GitHub shows.
@@ -77,7 +77,7 @@ Create these with the user's approval, and keep them current:
 | `docs/decisions.md` | Dated log: decision, reason, who decided | Every decision, one line each |
 | `docs/inspiration/` | The inspiration images | The user shares images |
 
-Rules: record what the **user** decided, not your suggestions. Keep entries short. Never store passwords, keys, or personal data about the user's customers in these files. Commit the files to the project's repository so they travel with it (including to cloud sessions).
+Rules: record what the **user** decided, not your suggestions. Keep entries short. Never store passwords, keys, or personal data about the user's customers in these files. Only with explicit approval after redaction, commit selected files to the project's repository so they travel with it (including to cloud sessions).
 
 ### In a Claude chat app
 - If the user has no project: remind them to create one in the app and add their materials (brief, inspiration images) to it, so future chats in that project start with the same context.

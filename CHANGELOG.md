@@ -1,4 +1,8 @@
 # Changelog
+ 
+## 0.3.0-rc.1 (local fork)
+
+Local workflow ledger, dependency checks, supervised Jira reservations, restricted helper tools, revised staging guidance and automated tests. See README for limits.
 
 ## 0.2.0
 

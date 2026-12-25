@@ -1,6 +1,6 @@
 # Guided setup guides
 
-Use these with the guided setup protocol in `SKILL.md` section 7: open the page, give at most five numbered steps, checkpoint, verify, update the tracker.
+Use these with the guided setup protocol in `SKILL.md` section 10: open the page, give at most five numbered steps, checkpoint, verify, update the tracker.
 
 Provider pages change. Treat every link and step here as a starting point: if the screen looks different, read it and adapt. If a link fails, search the provider's official documentation. Never ask for or type passwords, card details, or API tokens.
 
@@ -83,12 +83,12 @@ Steps:
 1. In your hosting dashboard, create a second environment or deployment for staging (often called "preview" or "staging").
 2. Add the custom domain `test.yourdomain.com` to that environment and note the record it asks for.
 3. In Cloudflare DNS, add that record with the name `test`.
-4. Protect staging so strangers and search engines do not find it (password protection if the host offers it, or a "noindex" setting).
+4. Require access control. Verify anonymous access is denied. Isolate test data and credentials. noindex alone is insufficient.
 5. Reply "done" when test.yourdomain.com opens and shows the staging version.
 
 ## H. Go live
 
-Only after the staging review passes:
+Human operator only, after the local release gate and independent verification of all evidence:
 1. Confirm the staging version is the one you want live.
 2. Promote or redeploy it to the production environment (the host's "promote" or "deploy to production" action).
 3. Open the main domain and check the key pages.
