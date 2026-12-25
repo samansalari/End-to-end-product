@@ -24,6 +24,7 @@ jobs:
         run: |
           docker build -t yap-tests:local .
           sh plugins/yap-to-product/scripts/sandbox.sh
+          python3 -B tests/docker_fleet.py
       - if: matrix.python == '3.13' && github.event_name == 'push'
         run: python3 -B tests/live_github.py
         env:

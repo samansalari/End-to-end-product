@@ -288,6 +288,11 @@ def reconcile(db, plan, approval, client=None):
             state[d]["stage"] != "accept" for d in needs
         ):
             stage = "Blocked"
+        if (
+            state[key].get("remote", {}).get("paused")
+            and state[key]["stage"] != "accept"
+        ):
+            stage = "Blocked"
         label = "yap:" + stage.lower().replace(" ", "-")
         desired = {label, *task.get("labels", [])}
         have = {x["name"] for x in i["labels"]}

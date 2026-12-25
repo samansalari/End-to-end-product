@@ -188,12 +188,22 @@ def execute(
         }
         for event in history[1:]:
             state[event["id"]] = event["after"]
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='incoming'"
+        ).fetchone():
+            for remote_key, raw in db.execute("SELECT task,data FROM incoming"):
+                if remote_key in state:
+                    state[remote_key]["remote"] = json.loads(raw)
         if action == "status":
             return state
         if action == "audit":
             return list(db.execute("SELECT seq,time,data FROM events ORDER BY seq"))
         require(key in state, "unknown task")
         s = state[key]
+        if action in (*CHECKS,):
+            require(
+                not s.get("remote", {}).get("paused"), "remote issue is closed or held"
+            )
         task = next(t for t in plan["tasks"] if t["id"] == key)
         require(isinstance(proof, dict), "JSON object required")
         if action == "reserve":

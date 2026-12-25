@@ -108,7 +108,15 @@ def run():
     require(cmd == "init" or path.is_file(), "missing ledger")
     db = sqlite3.connect(path)
     try:
-        if cmd == "sync":
+        if policy.get("webhooks") is True:
+            from hooks import drain
+
+            drain(db, plan)
+        if cmd == "fleet":
+            from fleet import orchestrate
+
+            print(encode(orchestrate(db, plan, policy["fleet"])))
+        elif cmd == "sync":
             from board import publish
 
             require(args == [token], "approve plan digest")
@@ -131,19 +139,19 @@ def run():
             )
         elif cmd == "apply":
             key, request, sig = args
-            print(
-                encode(
-                    gate(
-                        db,
-                        plan,
-                        key,
-                        policy,
-                        root,
-                        json.loads(Path(request).read_text()),
-                        sig,
-                    )
-                )
-            )
+            payload = json.loads(Path(request).read_text())
+            if (
+                payload["action"] == "release"
+                and policy.get("coolify", {}).get("autoDeploy") is True
+            ):
+                require(os.getenv("YAP_COOLIFY_TOKEN"), "Coolify token missing")
+                from coolify import deploy
+
+                result = gate(db, plan, key, policy, root, payload, sig)
+                print(encode(result))
+                print(encode(deploy(db, plan, key, policy, payload)))
+            else:
+                print(encode(gate(db, plan, key, policy, root, payload, sig)))
         elif cmd == "backup":
             dest = root / "recovery.sqlite"
             require(

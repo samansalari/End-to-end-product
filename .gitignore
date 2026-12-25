@@ -13,3 +13,4 @@ policy.json
 request.json
 proof.json
 snapshot.json
+model.gguf
