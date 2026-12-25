@@ -1,0 +1,151 @@
+[
+  {
+    "name": "ComfyUI",
+    "media": [
+      "motion",
+      "promo",
+      "vfx"
+    ],
+    "role": "Generate plates from reviewed node graphs. Check each model license, custom node and hardware requirement.",
+    "source": "https://github.com/Comfy-Org/ComfyUI/tree/9d14e3326bcb3e7ada2afbd12ec6d19cd92c9935"
+  },
+  {
+    "name": "Remotion",
+    "media": [
+      "motion",
+      "promo"
+    ],
+    "role": "Compose timed React scenes. Check the current commercial terms before rendering.",
+    "source": "https://github.com/remotion-dev/remotion/tree/44b571c582ac05638cad127c5f96404d1bdf7182"
+  },
+  {
+    "name": "EffectCraft",
+    "media": [
+      "motion",
+      "promo",
+      "vfx"
+    ],
+    "role": "Build layers and composites in the Rust editor. Confirm support for the required effect and export format.",
+    "source": "https://github.com/storytold/effectcraft/tree/6a3ceab2a2f5cf227520750adf3a3fecb31f620b"
+  },
+  {
+    "name": "Anatomy",
+    "media": [
+      "3d"
+    ],
+    "role": "Illustrate mechanisms as isometric SVGs with optional WebGL enhancements. Use a modeler for mesh deliverables.",
+    "source": "https://github.com/wheresryan22/anatomy/tree/1482e8469b0a9e0d8cc18ea2740a01423d29ae80"
+  },
+  {
+    "name": "Three.js",
+    "media": [
+      "game",
+      "3d",
+      "vfx"
+    ],
+    "role": "Render interactive browser scenes and test performance on target GPUs.",
+    "source": "https://github.com/mrdoob/three.js/tree/0fe7e6bb91025073059da5e532e569a2e0f377a0"
+  },
+  {
+    "name": "Excalidraw",
+    "media": [
+      "motion",
+      "logo",
+      "promo",
+      "game",
+      "vfx",
+      "3d"
+    ],
+    "role": "Edit storyboard cards and sketch alternatives. Redraw approved marks as clean vectors.",
+    "source": "https://github.com/excalidraw/excalidraw/tree/c2afe49b0c37eef1983e65fc6a4a15d873a1fd0c"
+  },
+  {
+    "name": "Design DNA",
+    "media": [
+      "logo",
+      "promo",
+      "game"
+    ],
+    "role": "Extract color and type tokens from approved references. Verify font rights separately.",
+    "source": "https://github.com/zanwei/design-dna/tree/593e39bc9e3652734653bd75544a333d7d43615e"
+  },
+  {
+    "name": "World Taste",
+    "media": [
+      "game",
+      "3d"
+    ],
+    "role": "Direct the scene palette, lighting and composition for Three.js environments.",
+    "source": "https://github.com/StarKnightt/world-taste/tree/d135c01a4473f4c97d7e41be03204b9cba41eed0"
+  },
+  {
+    "name": "Inkworks",
+    "media": [
+      "3d"
+    ],
+    "role": "Explain mechanical motion with interactive engineering diagrams and labeled phases.",
+    "source": "https://github.com/Moh4696/inkworks-skill/tree/8769b7d4191088a94448294d7bd28ae84d34906c"
+  },
+  {
+    "name": "Taste Skill",
+    "media": [
+      "logo",
+      "promo",
+      "game",
+      "3d"
+    ],
+    "role": "Evaluate art direction and inspect the rendered design at actual viewport sizes.",
+    "source": "https://github.com/Leonxlnx/taste-skill/tree/bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb"
+  },
+  {
+    "name": "HyperFrames",
+    "media": [
+      "promo",
+      "motion"
+    ],
+    "role": "Compose HTML scenes and export video after reviewing all scripts and media.",
+    "source": "https://github.com/heygen-com/hyperframes/tree/b3bc6ecdf96412a23ed1e7cb600ebc7950b93649"
+  },
+  {
+    "name": "Onetake",
+    "media": [
+      "promo",
+      "motion"
+    ],
+    "role": "Plan continuous-camera transitions. Review current license terms and any audio rights.",
+    "source": "https://github.com/feitangyuan/onetake/tree/10ca725efa17697e31fd48394df0921b18509d97"
+  },
+  {
+    "name": "Papercraft",
+    "media": [
+      "motion",
+      "game",
+      "3d"
+    ],
+    "role": "Build layered pop-up paper environments when the brief calls for that style.",
+    "source": "https://github.com/xikhar/papercraft/tree/d47993ebd53cb26e9ea9ad8af4a145ef8bfe033b"
+  },
+  {
+    "name": "Unslop",
+    "media": [
+      "motion",
+      "logo",
+      "promo",
+      "game",
+      "vfx",
+      "3d"
+    ],
+    "role": "Review visible interface, captions and layout for generic patterns. Keep intentional brand choices. Check attribution requirements when reusing material.",
+    "source": "https://github.com/heydamir/unslop/tree/7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd"
+  },
+  {
+    "name": "Shader Skills",
+    "media": [
+      "game",
+      "vfx",
+      "3d"
+    ],
+    "role": "Prototype procedural effects in GLSL and test on the target WebGL2 runtime.",
+    "source": "https://github.com/gokayfem/shader-skills/tree/6b5b79a60355a65126fede68501b22306bfc43be"
+  }
+]

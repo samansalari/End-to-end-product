@@ -1,6 +1,6 @@
-# Yap to Product 0.6.0-rc.1
+# Yap to Product 0.7.0-rc.1
 
-Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Four skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
+Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Six skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
 
 ## Automation
 
@@ -14,6 +14,25 @@ In Claude Code run these commands in a clean profile. If you used the earlier lo
     /plugin install yap-to-product@yap-local
 
 For an extracted ZIP use the absolute path to the folder containing .claude-plugin/marketplace.json instead of the repository name. Check with claude plugin details yap-to-product@yap-local. Try /yap-to-product:delivery-plan with a brief. Use /yap-to-product:delivery-review for a scoped review or /yap-to-product:delivery-release for a handoff. The main skill also handles discovery. Agent delegation depends on Claude. The quick-fix helper has Edit access. Keep production credentials, signing keys and operator state outside the agent's account.
+
+## Market research and creative work
+
+| Command | Outcome |
+| --- | --- |
+| `/yap-to-product:market-research` | [Evidence review](plugins/yap-to-product/skills/market-research/SKILL.md) with source URLs, opposing findings, gaps and a plan for a paid pilot |
+| `/yap-to-product:creative-studio` | [Juice brief](plugins/yap-to-product/skills/creative-studio/SKILL.md), editable storyboard and review tasks for motion, logo, promo, game, VFX and 3D |
+
+Search with Exa, Parallel or the free Treg organic search route. Extract selected pages with Apify or TinyFetch. The [field test](plugins/yap-to-product/skills/market-research/FIELD-TEST.md) uses saved live search results. Claims need dated human review. Keep research outside Git, use only the services you need and confirm metered calls before running them.
+
+Try the creative handoff locally from a checkout in a fresh private working directory. Replace PLUGIN with the absolute plugin directory.
+
+    python3 -I "$PLUGIN/scripts/creative.py" "$PLUGIN/skills/creative-studio/example.json" draft
+    python3 -I "$PLUGIN/scripts/juice.py" draft/brief.json design
+    python3 -I "$PLUGIN/scripts/yap.py" draft/plan.json preview
+
+These commands make no provider calls. Juice generates HTML with explicit opt-in. [ComfyUI](plugins/yap-to-product/skills/creative-studio/COMFY.md) can generate individual PNGs on a separately configured local server. Remotion renders timed panels with a separate WebVTT file. Other [catalog entries](plugins/yap-to-product/skills/creative-studio/catalog.json) are revision-specific references for specialist work. They are not installed automatically.
+
+See the [QA worker results](runtime/MODEL.md) for measured accuracy and failure cases. The operator guide includes read-only Coolify and GitHub webhook checks. Verify integrations on staging before enabling automation.
 
 ## GitHub Issues + Projects (default)
 

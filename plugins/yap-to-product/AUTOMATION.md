@@ -1,4 +1,4 @@
-# Operator runbook for 0.6
+# Operator runbook for 0.7
 
 These commands run from a reviewed checkout on a trusted Linux operator host. The four Claude Code agents are still available interactively. Only the separate fleet path provides a Docker boundary. Nothing starts on install. Initialise the protected plan as described in README before starting services. Use one operator host per repository. Changing policy invalidates outstanding signatures.
 
@@ -15,6 +15,19 @@ Use a long random secret supplied to the listener only as YAP_WEBHOOK_SECRET (at
 The inbox stores an authenticated payload fingerprint, issue number and time. Duplicate payloads are ignored. The watcher polls every 15 seconds when idle, fetches current GitHub state for linked issues and stores title, state, labels and update time in the remote section of status. Use YAP_GITHUB_TOKEN for private reads. Closing or adding yap:hold pauses future transitions and queued work. Reopen and remove the label to resume. An event never grants an approval. In-flight tasks may finish. The watch loop stops on policy changes or errors. Supervise and restart after inspection. Review missed deliveries on GitHub and request redelivery if needed. Preserve the SQLite ledger, including inbox records, during recovery.
 
 With autoSyncStatus true the watcher publishes the approved plan on startup and reconciles stage, link and hold changes through gh. The existing sync command also works independently. The ledger owns delivery stages. GitHub owns issue edits. Direct board drag operations do not overwrite local state. Project events, comments, unlinked issues and PR events are not inbound commands. Use one writer and avoid editing the ledger concurrently with sync.
+
+## Verify a deployment environment
+
+Run the following read-only checks on the trusted operator host. Neither command deploys code or posts an issue.
+
+    python3 -I "$S/protected.py" plan.json coolify-check
+    python3 -I "$S/protected.py" plan.json webhook-check HOOK_ID
+
+Use the Coolify policy below with autoDeploy false and a read-only application token first. A match confirms the app UUID, repository and branch. It does not test a release, container health or rollback.
+
+For the webhook, replace HOOK_ID with the numeric repository hook ID. After an authorised issue event, use a separate GitHub token with repository Webhooks read permission. Preserve X-GitHub-Delivery through the TLS proxy and keep clocks synchronised. The check looks for the latest Issues delivery among the 100 most recent deliveries, within the last hour. It requires a verified local receipt, matching GUID, HTTP 202, arrival within 60 seconds of dispatch and an active HTTPS JSON hook with certificate checks. Redeliveries and unsupported event actions can require a fresh event. GUIDs are diagnostic only. The raw body signature protects inbox processing.
+
+Optional push events only record a fingerprint, SHA and receipt time. They cannot trigger a release. On every ordinary push, CI sends GitHub's actual Actions payload to a temporary loopback HTTP server with a fresh local signature and tests replay and tampering. This leaves public ingress, TLS configuration and GitHub's own webhook signature unverified. The listener caps each event at 1 MiB. Keep large histories off the operator host or manage ledger retention externally.
 
 ## Agent fleet
 

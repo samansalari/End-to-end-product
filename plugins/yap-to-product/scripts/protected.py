@@ -107,6 +107,11 @@ def run():
     require(
         policy["plan"] == token and policy["repo"] == plan["repo"], "untrusted plan"
     )
+    if cmd == "coolify-check":
+        from coolify import preflight
+
+        print(encode(preflight(policy)))
+        return
     if cmd == "tracker":
         print(encode(tracker(plan, *args, repo=policy["repo"])))
         return
@@ -115,6 +120,12 @@ def run():
     require(cmd == "init" or path.is_file(), "missing ledger")
     db = sqlite3.connect(path)
     try:
+        if cmd == "webhook-check":
+            from hooks import check_delivery
+
+            require(len(args) == 1, "hook ID required")
+            print(encode(check_delivery(db, policy["repo"], args[0])))
+            return
         if policy.get("webhooks") is True and cmd != "init":
             from hooks import drain
 

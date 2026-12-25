@@ -1,0 +1,14 @@
+{
+  "repo": "org/repo",
+  "project": "Catalog launch",
+  "medium": "promo",
+  "audience": "Store owners importing their first catalog",
+  "goal": "Show how to publish a product in two clicks",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "scenes": [
+    {"visual": "Zoom into a product draft and select Preview.", "frames": 90, "caption": "Check your listing"},
+    {"visual": "Select Publish and reveal the live storefront.", "frames": 120, "caption": "Open for business"}
+  ]
+}

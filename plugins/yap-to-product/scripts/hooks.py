@@ -1,9 +1,11 @@
 """Loopback webhook intake; use a TLS reverse proxy and a separate sync worker."""
 
+import datetime as dt
 import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -25,6 +27,23 @@ def receive(db, repo, secret, headers, raw):
     event = headers["X-GitHub-Event"]
     doc = json.loads(raw)
     require(doc["repository"]["full_name"] == repo, "scope")
+    if event == "push":
+        # Audit only. A push never starts deployment or approves a task.
+        sha = doc["after"]
+        require(
+            isinstance(sha, str) and re.fullmatch("[0-9a-f]{40}", sha), "invalid commit"
+        )
+        with db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS pushes(id TEXT PRIMARY KEY,sha TEXT,received INTEGER)"
+            )
+            return (
+                db.execute(
+                    "INSERT OR IGNORE INTO pushes VALUES (?,?,?)",
+                    (expected, sha, int(time.time())),
+                ).rowcount
+                == 1
+            )
     if event == "ping":
         return False
     require(
@@ -46,17 +65,71 @@ def receive(db, repo, secret, headers, raw):
     )
     number = doc["issue"]["number"]
     require(type(number) is int and number > 0, "issue")
+    guid = headers.get("X-GitHub-Delivery")
+    if guid is not None:
+        require(
+            re.fullmatch("[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", guid),
+            "invalid delivery",
+        )
     with db:
         db.execute(
             "CREATE TABLE IF NOT EXISTS inbox(id TEXT PRIMARY KEY,issue INTEGER,received INTEGER)"
         )
-        return (
+        inserted = (
             db.execute(
                 "INSERT OR IGNORE INTO inbox VALUES (?,?,?)",
                 (expected, number, int(time.time())),
             ).rowcount
             == 1
         )
+        if inserted and guid:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS receipts(guid TEXT PRIMARY KEY,received INTEGER)"
+            )
+            db.execute("INSERT INTO receipts VALUES (?,?)", (guid, int(time.time())))
+        return inserted
+
+
+def check_delivery(db, repo, hook_id):
+    """Compare the most recent Issues delivery with our authenticated local inbox."""
+    require(re.fullmatch("[1-9][0-9]*", hook_id), "numeric hook ID required")
+    require(
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='receipts'"
+        ).fetchone(),
+        "no authenticated Issues deliveries",
+    )
+    route = "hooks/" + hook_id
+    hook = github(repo, route)
+    cfg = hook["config"]
+    require(
+        hook["active"] is True
+        and "issues" in hook["events"]
+        and cfg.get("insecure_ssl") in ("0", 0)
+        and cfg["url"].startswith("https://")
+        and cfg["content_type"] == "json",
+        "check hook settings",
+    )
+    events = github(repo, route + "/deliveries?per_page=100")
+    delivery = next((d for d in events if d["event"] == "issues"), None)
+    require(
+        delivery and delivery["status_code"] == 202,
+        "no recent accepted Issues delivery",
+    )
+    received = db.execute(
+        "SELECT received FROM receipts WHERE guid=?", (delivery["guid"],)
+    ).fetchone()
+    sent = dt.datetime.fromisoformat(delivery["delivered_at"]).timestamp()
+    require(
+        received and 0 <= time.time() - sent <= 3600 and abs(received[0] - sent) <= 60,
+        "stale or unmatched delivery",
+    )
+    return {
+        "event": "issues",
+        "delivery": delivery["id"],
+        "received": received[0],
+        "matched": True,
+    }
 
 
 def drain(db, plan, read=github):
@@ -145,6 +218,16 @@ def server(db, plan, port):
         def do_POST(self):
             try:
                 self.connection.settimeout(5)
+                require(not self.headers.get_all("Transfer-Encoding"), "encoding")
+                for header in (
+                    "Content-Length",
+                    "X-GitHub-Event",
+                    "X-Hub-Signature-256",
+                ):
+                    require(
+                        len(self.headers.get_all(header, [])) == 1,
+                        "missing or duplicate header",
+                    )
                 length = int(self.headers["Content-Length"])
                 require(self.path == "/github" and 0 < length <= 1048576, "bad request")
                 raw = self.rfile.read(length)

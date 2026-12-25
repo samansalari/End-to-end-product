@@ -1,5 +1,12 @@
 # Changes
 
+## 0.7.0-rc.1
+
+- Added an opt-in research workflow with five providers, direct evidence imports, source-linked review and experiments generated from gaps.
+- Added six creative modes, a 15-repository catalog, private Juice submissions, reviewed ComfyUI jobs, Excalidraw and Remotion exports.
+- Added real model benchmarks, a push event transport test and read-only checks for GitHub Issues webhook delivery and Coolify target settings.
+- Existing plans and approvals require no schema migration. Keep research and design artifacts private. Review new generated plans before publishing.
+
 ## 0.6.0-rc.1
 
 Adds disposable offline workers, bounded scheduling, evaluation-based worker selection, a signed issue webhook inbox, watch mode and opt-in Coolify deployment after release approval.

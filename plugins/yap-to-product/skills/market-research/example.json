@@ -1,0 +1,7 @@
+{
+  "repo": "org/repo",
+  "project": "Pilot research",
+  "segment": "Small software teams using GitHub Issues",
+  "region": "Global, English-language sources",
+  "question": "Which coding agents can take a GitHub issue to a pull request, and who pays for this workflow?"
+}

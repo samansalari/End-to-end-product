@@ -41,6 +41,29 @@ def api(host, route, body=None):
         conn.close()
 
 
+def preflight(policy):
+    """Check the app binding with a GET only, including when autoDeploy is off."""
+    cfg = policy["coolify"]
+    app, host = cfg["uuid"], cfg["host"]
+    check(
+        re.fullmatch("[a-zA-Z0-9-]+", app) and os.environ.get("YAP_COOLIFY_TOKEN"),
+        "missing resource or token",
+    )
+    target = api(host, "applications/" + app)
+    check(
+        target["uuid"] == app
+        and target["git_branch"] == policy["branch"]
+        and target["git_repository"]
+        in (
+            policy["repo"],
+            "https://github.com/" + policy["repo"],
+            "https://github.com/" + policy["repo"] + ".git",
+        ),
+        "unexpected deployment target",
+    )
+    return {"application": "matched", "autoDeploy": cfg.get("autoDeploy") is True}
+
+
 def deploy(db, plan, key, policy, request):
     cfg = policy["coolify"]
     app = cfg["uuid"]
@@ -61,18 +84,7 @@ def deploy(db, plan, key, policy, request):
     check(attest(policy, sha, request["pr"]) == request["evidence"], "checks changed")
     ref = github(policy["repo"], "commits/" + quote(policy["branch"], safe=""))
     check(ref["sha"] == sha, "branch advanced")
-    target = api(host, "applications/" + app)
-    check(
-        target["uuid"] == app
-        and target["git_branch"] == policy["branch"]
-        and target["git_repository"]
-        in (
-            policy["repo"],
-            "https://github.com/" + policy["repo"],
-            "https://github.com/" + policy["repo"] + ".git",
-        ),
-        "unexpected deployment target",
-    )
+    preflight(policy)
     if policy.get("webhooks") is True:
         from hooks import drain
 

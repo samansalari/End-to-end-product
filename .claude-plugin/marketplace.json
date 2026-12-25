@@ -1,6 +1,6 @@
 {
   "name": "yap-local",
-  "description": "From brainstorm to buildable plan: phased backlog, guided setup, cost-aware building.",
+  "description": "Market research, creative production planning and controlled software delivery.",
   "owner": {
     "name": "Local fork"
   },
@@ -8,7 +8,7 @@
     {
       "name": "yap-to-product",
       "source": "./plugins/yap-to-product",
-      "description": "Plan work with GitHub Issues and Projects, delegate bounded reviews and verify signed delivery evidence."
+      "description": "Research a market, plan creative work with Juice, and manage GitHub Issues and Projects with verified delivery gates."
     }
   ]
 }

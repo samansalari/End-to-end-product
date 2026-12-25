@@ -1,7 +1,7 @@
 {
   "name": "yap-to-product",
-  "version": "0.6.0-rc.1",
-  "description": "Plan work with GitHub Issues and Projects, delegate bounded reviews and verify signed delivery evidence.",
+  "version": "0.7.0-rc.1",
+  "description": "Research a market, plan creative work with Juice, and manage GitHub Issues and Projects with verified delivery gates.",
   "license": "MIT",
   "author": {
     "name": "samansalari (fork of Armitanemati)"
