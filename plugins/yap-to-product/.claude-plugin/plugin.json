@@ -1,6 +1,9 @@
 {
   "name": "yap-to-product",
-  "version": "0.3.0-rc.1",
-  "description": "Turn a brainstormed idea into a phased Jira backlog with guided setup, vibe analysis, legal and security epics, and Sonnet for debugging.",
-  "license": "MIT"
+  "version": "0.4.0-rc.2",
+  "description": "Plan product work, inspect tickets, delegate bounded reviews and verify signed delivery evidence.",
+  "license": "MIT",
+  "author": {
+    "name": "samansalari (fork of Armitanemati)"
+  }
 }

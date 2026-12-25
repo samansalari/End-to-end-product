@@ -8,7 +8,7 @@
     {
       "name": "yap-to-product",
       "source": "./plugins/yap-to-product",
-      "description": "Turn a brainstormed idea into a phased Jira backlog with guided setup, vibe analysis, legal and security epics, and Sonnet for debugging."
+      "description": "Plan product work, inspect tickets, delegate bounded reviews and verify signed delivery evidence."
     }
   ]
 }

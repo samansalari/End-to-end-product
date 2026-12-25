@@ -1,0 +1,1 @@
+{"site":"https://example.atlassian.net","project":"DEMO","tasks":[{"id":"catalog","title":"List products","criteria":["Empty catalogue shows a message"],"needs":[]},{"id":"search","title":"Search products","criteria":["No results shows a reset action"],"needs":["catalog"]}]}
