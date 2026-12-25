@@ -14,35 +14,8 @@ Lets Claude open pages and read what the user sees, so the user does not have to
 - Mention it once, only if no browser tools are available. It is a beta extension for paid Claude plans; check the page for current availability.
 - Steps for the user: open the page, select "Add to Chrome", follow the prompts, grant access only to sites they trust.
 
-## B. Jira account (free plan)
-
-- Page: https://www.atlassian.com/software/jira/free (free for small teams; check the page for current limits)
-
-Steps:
-1. Open the page and choose the free plan.
-2. Sign up with your email (you type it; I never do).
-3. Pick a site name. This becomes your web address, like yourname.atlassian.net. Short and lowercase is easiest.
-4. When Jira asks about a template, choose **Kanban** (simplest for one person or a small team).
-5. Reply "done" when you see your empty board.
-
-## C. Jira project statuses
-
-Goal: columns **For Future**, **To Do**, **In Progress**, **Testing** (only if staging is on), **Done**.
-
-Menu names differ between project types and change over time, so read the screen and guide from what is there. Typical path in a team-managed project:
-1. Open the board.
-2. Open the board or workflow settings (often a "..." menu near the board title, or "Project settings").
-3. Add a status or column named **For Future** and place it before To Do.
-4. If staging is on, add **Testing** between In Progress and Done.
-5. Reply "done" when the board shows all columns in order.
-
-## D. Connect Jira to Claude
-
-The connection method depends on where the user runs Claude, and it changes over time. Look up the current official instructions instead of relying on memory:
-- Claude apps: search the Claude Help Center (https://support.claude.com) for "Atlassian" or "connectors".
-- Claude Code: search Atlassian's documentation for its remote MCP server, or the Claude Code docs (https://code.claude.com/docs) for "MCP".
-
-Then guide in numbered steps. The user approves the sign-in screen themselves. Verify by listing their visible projects.
+## B. GitHub
+Confirm owner/repo, Issues enabled, intended Project title and visibility. See trackers/github.md. Never publish private content to public issues. Use local preview if access is unavailable.
 
 ## E. Buy a domain (example: Cloudflare Registrar)
 

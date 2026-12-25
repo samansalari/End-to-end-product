@@ -1,7 +1,7 @@
 {
   "name": "yap-to-product",
-  "version": "0.4.0-rc.2",
-  "description": "Plan product work, inspect tickets, delegate bounded reviews and verify signed delivery evidence.",
+  "version": "0.5.0-rc.1",
+  "description": "Plan work with GitHub Issues and Projects, delegate bounded reviews and verify signed delivery evidence.",
   "license": "MIT",
   "author": {
     "name": "samansalari (fork of Armitanemati)"

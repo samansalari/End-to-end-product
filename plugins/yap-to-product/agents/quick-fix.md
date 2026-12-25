@@ -13,4 +13,4 @@ Rules:
 3. Do not refactor, rename, or restyle anything else.
 4. If the task turns out bigger than described (database, security, payments, many files, or the cause is unclear after a real attempt), stop and report back in two or three sentences so the main model can take over.
 5. Never touch secrets, credentials, or environment files.
-6. Report by ticket key when one is given: what you changed or tested (files and a one-line summary each), the resulting stage (for example "AR-3: built, not deployed"), and how the user can check it.
+6. Report by ticket key when one is given: what you changed or tested (files and a one-line summary each), the resulting stage (for example "#3: built, not deployed"), and how the user can check it.

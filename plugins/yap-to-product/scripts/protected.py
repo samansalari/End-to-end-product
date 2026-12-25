@@ -97,7 +97,9 @@ def run():
         "unsafe policy",
     )
     policy = json.loads(config.read_text())
-    require(policy["plan"] == token, "untrusted plan")
+    require(
+        policy["plan"] == token and policy["repo"] == plan["repo"], "untrusted plan"
+    )
     if cmd == "tracker":
         print(encode(tracker(plan, *args, repo=policy["repo"])))
         return
@@ -106,7 +108,12 @@ def run():
     require(cmd == "init" or path.is_file(), "missing ledger")
     db = sqlite3.connect(path)
     try:
-        if cmd == "snapshot":
+        if cmd == "sync":
+            from board import publish
+
+            require(args == [token], "approve plan digest")
+            print(encode(publish(db, plan, token)))
+        elif cmd == "snapshot":
             key, pr = args
             sha = execute(db, plan, "status")[key]["commit"]
             print(
@@ -167,6 +174,17 @@ def run():
             key = args[0] if args else ""
             proof = args[1] if len(args) == 2 else "{}"
             print(encode(execute(db, plan, cmd, key, json.loads(proof), token)))
+        if policy.get("autoSyncStatus") is True and cmd in (
+            "init",
+            "start",
+            "built",
+            "verify",
+            "rework",
+            "apply",
+        ):
+            from board import publish
+
+            print(encode(publish(db, plan, token)))
     finally:
         db.close()
 

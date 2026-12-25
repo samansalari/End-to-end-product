@@ -12,7 +12,7 @@ from yap import validate
 
 for size in (10, 100, 500):
     plan = dict(
-        site="https://example.atlassian.net",
+        repo="org/repo",
         project="DEMO",
         tasks=[
             dict(

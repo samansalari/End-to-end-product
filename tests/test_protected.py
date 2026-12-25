@@ -172,24 +172,15 @@ class Gate(unittest.TestCase):
         ):
             self.apply(self.sign("live", "operator"))
 
-    def test_jira(self):
-        issue = dict(
-            key="DEMO-1",
-            fields=dict(project=dict(key="DEMO"), status=dict(name="Open"), labels=[]),
-        )
-        with (
-            patch.dict(
-                os.environ,
-                YAP_JIRA_HOST="example.atlassian.net",
-                YAP_JIRA_BASIC="fixture",
-            ),
-            patch.object(adapters, "get", return_value=issue),
+    def test_tracker(self):
+        with patch.object(
+            adapters, "github", return_value=dict(number=1, state="open", labels=[])
         ):
             self.assertEqual(
-                adapters.tracker(self.plan, "jira", "DEMO-1")["status"], "Open"
+                adapters.tracker(self.plan, "1", "org/repo")["status"], "open"
             )
             with self.assertRaises(ValueError):
-                adapters.tracker(self.plan, "jira", "NO-1")
+                adapters.tracker(self.plan, "1", "other/repo")
 
     def test_backup_restore(self):
         with patch.dict(os.environ, HOME=str(self.root)):

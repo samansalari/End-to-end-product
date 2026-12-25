@@ -110,10 +110,10 @@ class Engine(unittest.TestCase):
         s = self.do("reserve", approval=self.token)
         with self.assertRaises(ValueError):
             self.do("reserve", approval=self.token)
-        p = dict(site=self.plan["site"], marker=s["marker"], issue="OTHER-123")
+        p = dict(repo=self.plan["repo"], marker=s["marker"], issue="OTHER-123")
         with self.assertRaises(ValueError):
             self.do("bind", p=p)
-        p["issue"] = "DEMO-1"
+        p["issue"] = "org/repo#1"
         self.do("bind", p=p)
         p["marker"] = self.do("reserve", "search", approval=self.token)["marker"]
         with self.assertRaises(ValueError):

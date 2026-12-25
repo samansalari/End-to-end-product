@@ -39,26 +39,8 @@ def github(repo, route):
     )
 
 
-def tracker(plan, kind, key, repo=""):
-    if kind == "jira":
-        check(re.fullmatch(plan["project"] + r"-[1-9]\d*", key), "wrong project")
-        host = plan["site"][8:]
-        check(
-            host == os.environ.get("YAP_JIRA_HOST")
-            and re.fullmatch(r"[a-z0-9-]+\.atlassian\.net", host),
-            "untrusted Jira host",
-        )
-        doc = get(
-            host,
-            "/rest/api/3/issue/" + key + "?fields=status,labels,project",
-            "Basic " + os.environ["YAP_JIRA_BASIC"],
-        )
-        f = doc["fields"]
-        check(
-            doc["key"] == key and f["project"]["key"] == plan["project"], "wrong issue"
-        )
-        return dict(key=key, status=f["status"]["name"], labels=f["labels"])
-    check(kind == "github" and re.fullmatch("[1-9][0-9]*", key), "issue number")
+def tracker(plan, key, repo):
+    check(repo == plan["repo"] and re.fullmatch("[1-9][0-9]*", key), "issue scope")
     doc = github(repo, "issues/" + key)
     check("pull_request" not in doc and str(doc["number"]) == key, "wrong issue")
     return dict(key=key, status=doc["state"], labels=[i["name"] for i in doc["labels"]])

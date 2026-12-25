@@ -17,3 +17,25 @@ check(
     "wrong CI head",
 )
 print("GitHub revision and workflow run verified")
+
+from board import GitHub
+
+client = GitHub(repo)
+meta = client.api(client.prefix)
+check(meta["full_name"] == repo, "repository scope")
+print("Issues enabled:", meta["has_issues"])
+check(
+    isinstance(client.api(client.prefix + "/issues?state=all&per_page=1"), list),
+    "Issues list",
+)
+data = client.query(
+    """query{owner:__type(name:"ProjectV2Owner"){fields{name}} create:__type(name:"CreateProjectV2Input"){inputFields{name}}}"""
+)
+check(
+    any(f["name"] == "projectsV2" for f in data["owner"]["fields"]), "Projects schema"
+)
+check(
+    any(f["name"] == "repositoryId" for f in data["create"]["inputFields"]),
+    "repository binding",
+)
+print("GitHub Issues list and Projects GraphQL schema verified")

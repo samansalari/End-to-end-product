@@ -1,4 +1,4 @@
-"""Local control plane. Never connects to Jira or deploys."""
+"""Local control plane. Does not deploy."""
 
 import argparse
 import hashlib
@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 from pathlib import Path
 
 STEPS = ("ready", "start", "built", "verify", "review", "release", "live", "accept")
@@ -61,27 +62,44 @@ def digest(data):
     return hashlib.sha256(encode(data).encode()).hexdigest()
 
 
+def dependencies(task):
+    return set(task["needs"]) | set(
+        re.findall(r"\[needs:([a-z][a-z0-9-]*)\]", " ".join(task["criteria"]))
+    )
+
+
 def validate(plan):
     require(
-        isinstance(plan, dict) and set(plan) == {"site", "project", "tasks"},
+        isinstance(plan, dict) and set(plan) == {"repo", "project", "tasks"},
         "plan fields",
     )
     require(
-        isinstance(plan["site"], str)
-        and re.fullmatch(r"https://[a-z0-9-]+\.atlassian\.net", str(plan["site"])),
-        "site",
+        isinstance(plan["repo"], str)
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+", plan["repo"])
+        and ".." not in plan["repo"]
+        and not plan["repo"].endswith("/."),
+        "owner/repository",
     )
-    require(
-        isinstance(plan["project"], str)
-        and re.fullmatch("[A-Z][A-Z0-9]+", str(plan["project"])),
-        "project",
-    )
+    require(valid(plan["project"]) and len(plan["project"]) <= 100, "project title")
     tasks = plan["tasks"]
     require(isinstance(tasks, list) and 0 < len(tasks) <= 500, "task count")
     deps = {}
     for t in tasks:
         require(
-            isinstance(t, dict) and set(t) == {"id", "title", "criteria", "needs"},
+            isinstance(t, dict)
+            and {"id", "title", "criteria", "needs"}
+            <= set(t)
+            <= {
+                "id",
+                "title",
+                "criteria",
+                "needs",
+                "parent",
+                "labels",
+                "milestone",
+                "pr",
+                "bucket",
+            },
             "task fields",
         )
         k = t["id"]
@@ -103,7 +121,27 @@ def validate(plan):
             isinstance(d, list) and all(map(valid, d)) and len(d) == len(set(d)),
             "dependencies",
         )
-        deps[k] = set(d)
+        require(
+            len(t["title"]) <= 200 and sum(map(len, t["criteria"])) < 50000,
+            "issue size",
+        )
+        require(
+            isinstance(t.get("labels", []), list)
+            and all(valid(x) and len(x) <= 50 for x in t.get("labels", [])),
+            "labels",
+        )
+        require("pr" not in t or (type(t["pr"]) is int and t["pr"] > 0), "PR")
+        require(t.get("bucket", "Ready") in ("Ready", "Ideas", "Backlog"), "bucket")
+        require("milestone" not in t or valid(t["milestone"]), "milestone")
+        require("parent" not in t or valid(t["parent"]), "parent")
+        deps[k] = dependencies(t)
+    parents = {t["id"]: t.get("parent") for t in tasks}
+    for child in parents:
+        seen = set()
+        while child is not None:
+            require(child in parents and child not in seen, "invalid parent")
+            seen.add(child)
+            child = parents[child]
     done = set()
     while deps:
         ready = {k for k, v in deps.items() if v <= done}
@@ -165,20 +203,20 @@ def execute(
             )
             s.update(
                 sync="uncertain",
-                marker="yap-" + digest([plan["site"], plan["project"], key])[:32],
+                marker="yap-" + digest([plan["repo"], plan["project"], key])[:32],
             )
         elif action == "bind":
             issue = proof.get("issue")
             require(
                 s["sync"] == "uncertain"
-                and set(proof) == {"issue", "marker", "site"}
+                and set(proof) == {"issue", "marker", "repo"}
                 and proof["marker"] == s["marker"]
-                and proof["site"] == plan["site"],
+                and proof["repo"] == plan["repo"],
                 "check reservation",
             )
             require(
                 isinstance(issue, str)
-                and re.fullmatch(plan["project"] + "-[1-9][0-9]*", issue)
+                and re.fullmatch(re.escape(plan["repo"]) + "#[1-9][0-9]*", issue)
                 and all(i.get("issue") != issue for i in state.values()),
                 "wrong or reused issue",
             )
@@ -218,7 +256,7 @@ def execute(
                 )
             if action == "start":
                 require(
-                    all(state[k]["stage"] == "accept" for k in task["needs"]),
+                    all(state[k]["stage"] == "accept" for k in dependencies(task)),
                     "dependency unfinished",
                 )
             elif action == "built":
@@ -250,6 +288,7 @@ def main():
     p.add_argument("task", nargs="?", default="")
     p.add_argument("--proof", default="{}")
     p.add_argument("--approve", default="")
+    p.add_argument("--sync", action="store_true")
     args = p.parse_args()
     plan = json.loads(args.plan.read_text("utf8"))
     os.umask(0o077)
@@ -260,10 +299,22 @@ def main():
         "private directory required",
     )
     validate(plan)
-    path = base / (digest([plan["site"], plan["project"]]) + ".sqlite")
+    path = base / (digest([plan["repo"], plan["project"]]) + ".sqlite")
     require(not path.is_symlink(), "unsafe path")
     db = sqlite3.connect(":memory:" if args.action == "preview" else path)
     try:
+        if args.sync:
+            require(
+                args.approve == validate(plan)
+                and args.action in (*CHECKS, "rework", "init"),
+                "approved transition required",
+            )
+        if args.action == "sync":
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from board import publish
+
+            print(encode(publish(db, plan, args.approve)))
+            return
         print(
             json.dumps(
                 execute(
@@ -278,6 +329,11 @@ def main():
                 ensure_ascii=False,
             )
         )
+        if args.sync:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from board import publish
+
+            print(encode(publish(db, plan, args.approve)))
     finally:
         db.close()
 

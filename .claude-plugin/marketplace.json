@@ -8,7 +8,7 @@
     {
       "name": "yap-to-product",
       "source": "./plugins/yap-to-product",
-      "description": "Plan product work, inspect tickets, delegate bounded reviews and verify signed delivery evidence."
+      "description": "Plan work with GitHub Issues and Projects, delegate bounded reviews and verify signed delivery evidence."
     }
   ]
 }

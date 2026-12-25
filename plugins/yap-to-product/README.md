@@ -1,4 +1,4 @@
-# Yap to Product 0.4.0-rc.2
+# Yap to Product 0.5.0-rc.1
 
 Claude Code planning and delivery assistant. Independent fork of [Armitanemati/yap-to-product](https://github.com/Armitanemati/yap-to-product) at 6dd83749, MIT. Four skills and four specialised agents. The local example works offline. The protected workflow requires a separate trusted operator, a pinned plan, independent approvals, GitHub checks and a health endpoint.
 
@@ -6,10 +6,28 @@ Claude Code planning and delivery assistant. Independent fork of [Armitanemati/y
 
 In Claude Code run these commands in a clean profile. If you used the earlier local fork, remove the old yap-local entry first or use a separate profile.
 
-    /plugin marketplace add /absolute/path/to/yap
+    /plugin marketplace add samansalari/End-to-end-product
     /plugin install yap-to-product@yap-local
 
-Use the absolute path to the extracted ZIP folder containing .claude-plugin/marketplace.json or clone the release branch with git clone --branch yap/release-0.4.0-rc.2 --single-branch https://github.com/samansalari/End-to-end-product.git yap and use that directory. The default branch may be older. Check with claude plugin details yap-to-product@yap-local. Try /yap-to-product:delivery-plan with a brief. Use /yap-to-product:delivery-review for a scoped review or /yap-to-product:delivery-release for a handoff. The main skill also handles discovery. Agent delegation depends on Claude. The quick-fix helper has Edit access. Keep production credentials, signing keys and operator state outside the agent's account.
+For an extracted ZIP use the absolute path to the folder containing .claude-plugin/marketplace.json instead of the repository name. Check with claude plugin details yap-to-product@yap-local. Try /yap-to-product:delivery-plan with a brief. Use /yap-to-product:delivery-review for a scoped review or /yap-to-product:delivery-release for a handoff. The main skill also handles discovery. Agent delegation depends on Claude. The quick-fix helper has Edit access. Keep production credentials, signing keys and operator state outside the agent's account.
+
+## GitHub Issues + Projects (default)
+
+Install GitHub CLI (gh) and authenticate for github.com with access to the intended repository, Issues, pull requests and owner Projects. For interactive gh login use gh auth refresh -h github.com -s project if needed. Keep tokens out of plans and prompts. On a fork enable Settings → General → Features → Issues. A private board does not hide public issues.
+
+Copy example.json to plan.json. Replace repo with the exact owner/name and project with a unique owner-level Project title. Review the plan before publishing. Use Python 3.11+ on a trusted POSIX machine from this repository root.
+
+    S=plugins/yap-to-product/scripts
+    python3 -I "$S/yap.py" plan.json preview
+    python3 -I "$S/yap.py" plan.json init --approve DIGEST
+    python3 -I "$S/yap.py" plan.json sync --approve DIGEST
+    python3 -I "$S/yap.py" plan.json start catalog --proof '{"branch":"feature/catalog"}' --sync --approve DIGEST
+
+Replace DIGEST with the preview digest. Preview and init stay local. Sync writes the approved backlog. Reuse sync to reconcile after interruptions. Local transitions persist before remote sync, so do not replay a transition after a remote error. Never use the demo ledger to authorise releases. Protected mode uses protected.py plan.json sync DIGEST and optionally "autoSyncStatus":true in the operator policy.
+
+Each task needs id, title, criteria and needs. Optional fields include parent (task ID), labels (array), milestone (title), pr (number) and bucket (Ideas, Backlog or Ready). A criterion containing [needs:catalog] also declares a dependency. The adapter creates missing Issues, labels, milestones, sub-issue links and blocked-by links, adds cards and updates Status. An explicit PR or a unique same-repository PR for the recorded branch gets a cross-reference comment. This never closes an issue. The default Todo/In Progress/Done options must exist. Detailed stages use yap: labels and matching board options where configured. Select Board layout in Projects to group cards by Status. No background daemon runs.
+
+Use one writer per plan. Each local ledger binds an immutable plan, including repo and Project title. Changed scope requires a reviewed new ledger and reconciliation. Existing issue descriptions and milestones are preserved. Matching uses a hidden issue-body marker. Ambiguous, missing or uncertain bindings stop writes. Verify any pre-existing project of that title before first sync. The API can partially succeed. Reconcile before resuming. Preserve the ledger when moving machines.
 
 ## Offline demo and verification
 
@@ -26,20 +44,19 @@ For an isolated test container, docker build -t yap-tests:local . then sh plugin
 
 Use a separately administered, reviewed copy of scripts on a host inaccessible to the coding agent. Run python3 -I on this copy only. A person able to edit the operator database, policy, code or trust files can override local controls. Protect GitHub workflows, enforce branch review and isolate deployment credentials externally. The CLI never deploys an application. Manual staging, backups, monitoring setup and rollout approval remain operator responsibilities.
 
-1. Copy example.json to plan.json and replace all example data. Run the preview command on plan.json. Confirm scope and digest. The schema requires a Jira site even for offline exercises. Keep one authoritative host and one plan per release. Changes to a plan create a distinct ledger. Reconcile previous tickets and approvals manually before changing plans.
+1. Copy example.json to plan.json and replace all example data. Run the preview command on plan.json. Confirm scope and digest. Use a GitHub repository slug and Project title. Keep one authoritative host and one plan per release. Changes to a plan create a distinct ledger. Reconcile previous tickets and approvals manually before changing plans.
 2. Create ~/.yap-protected with mode 0700. Save a reviewed policy.json there using real workflow numeric IDs, the plan digest, trusted base branch, reviewer names and health host. Example only:
 
     {"plan":"REVIEWED_DIGEST","repo":"org/repo","branch":"main","reviewers":["independent-reviewer"],"workflows":[12345],"health_host":"app.example.org"}
 
-3. Provision reviewer.allowed, operator.allowed and owner.allowed in that directory with mode 0600. Each file contains its matching principal followed by a space and that person's OpenSSH public key. Use distinct keys under separate custody. Record signer identities outside the repo. Private keys never enter the plugin. Set YAP_GITHUB_TOKEN only in the trusted process if needed, limited to read Actions, pull requests, contents and issues. Jira lookup requires YAP_JIRA_HOST equal to the approved hostname and YAP_JIRA_BASIC containing a base64 credential from a secret store. Never paste these into Claude.
+3. Provision reviewer.allowed, operator.allowed and owner.allowed in that directory with mode 0600. Each file contains its matching principal followed by a space and that person's OpenSSH public key. Use distinct keys under separate custody. Record signer identities outside the repo. Private keys never enter the plugin. Set YAP_GITHUB_TOKEN only in the trusted process if needed, limited to read Actions, pull requests, contents and issues. Use a separately scoped write-capable credential for sync.
 4. Start the ledger. The protected CLI takes positional JSON for normal actions. The demo yap.py uses --proof and --approve in a different database. Never use it as a protected fallback.
 
     S=plugins/yap-to-product/scripts
     python3 -I "$S/protected.py" plan.json init
     python3 -I "$S/protected.py" plan.json start catalog '{"branch":"feature/catalog"}'
     python3 -I "$S/protected.py" plan.json status
-    python3 -I "$S/protected.py" plan.json tracker github 1
-    python3 -I "$S/protected.py" plan.json tracker jira DEMO-1
+    python3 -I "$S/protected.py" plan.json tracker 1
 
 5. Record built and verify with the fields below. For each of review, release, live and accept repeat this process with a fresh snapshot and the corresponding proof.json. Replace 42 with the PR number. The signing person must inspect the canonical request and evidence independently. Transfer only the exact request to that person's trusted signing device and return its detached signature to the operator.
 
@@ -65,7 +82,7 @@ Use exactly the listed keys. Fields with * require a string beginning with pass:
 |accept|commit, accepted_by*|
 |rework|reason, from built through live|
 
-Read-only Jira and GitHub clients never create issues. For operator-assisted Jira creation reserve a plan ID, then reconcile the exact site, issue and marker before bind. See skills/yap-to-product/references/control.md inside the plugin. Reservations do not coordinate across machines. Never retry creation on uncertain results.
+See the bundled trackers/github.md for sync rules.
 
 ## Recovery and operations
 
@@ -73,4 +90,4 @@ Run protected.py plan.json backup to write ~/.yap-protected/recovery.sqlite. Arc
 
 Run python3 -I "$S/operations.py" monitor SHA for twelve samples spaced five seconds apart. Exit failure means investigate. For an operator-managed POSIX symlink deployment only, configure release_root, deployed and previous in the trusted policy before signing. Each immutable SHA directory must contain a matching REVISION file. The current symlink must point to the bare deployed SHA. With exclusive access and an approved rollback, run python3 -I "$S/operations.py" rollback DEPLOYED_SHA. This changes the pointer and checks health three times. Failure after switching leaves the changed pointer in place. Inspect before further action. It cannot reverse database changes, restart services or manage Coolify. Use the platform's rollback mechanism for other layouts.
 
-This is a release candidate. Test in an isolated account before production. No model quality, live Jira, external approval chain or production recovery certification is implied.
+This is a release candidate. Test in an isolated account before production. No model quality, live Projects writes, external approval chain or production recovery certification is implied.

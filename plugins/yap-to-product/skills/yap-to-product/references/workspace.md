@@ -15,7 +15,7 @@ Write a short summary the user will paste as their first message in Claude Code,
 Continue my project "[PROJECT NAME]" with the yap-to-product skill.
 Idea: [one to three sentences]
 Decisions so far: [users, accounts, data, look and feel, payments, MVP scope]
-Tracker: [Jira site and project key, or "not set up yet"]
+Tracker: [GitHub owner/repo and Project title, or "not set up yet"]
 Domain and staging: [now or later; domain if known]
 Open questions: [list]
 ```

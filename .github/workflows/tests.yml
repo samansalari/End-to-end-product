@@ -3,6 +3,7 @@ on: [push, pull_request]
 permissions:
   contents: read
   actions: read
+  issues: read
 jobs:
   tests:
     runs-on: ubuntu-latest
